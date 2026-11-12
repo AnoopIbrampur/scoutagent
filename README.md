@@ -64,6 +64,8 @@ The app deploys as is to Streamlit Community Cloud, which is free for public rep
 2. Pick this repo, branch `main`, main file `ui/app.py`. Under Advanced settings, pick Python 3.12 or 3.13 (anything from 3.11 up works).
 3. Deploy. The first boot installs the requirements and builds the synthetic dataset.
 
+After pushing a change, reboot the app from share.streamlit.io (the ⋮ menu next to the app, then Reboot). The app keeps its scoring engine in memory, and a redeploy alone can leave the old one running behind the new screens. The first load after a reboot takes about 30 seconds while it builds the dataset.
+
 A free app goes to sleep after a few days without visitors, and the next visit takes about 30 seconds to wake it. Open the link yourself before sharing it. The hosted app has no API key, so queries use the keyword parser and reports use the offline template. It only ever shows synthetic players.
 
 | Command | What it does |
