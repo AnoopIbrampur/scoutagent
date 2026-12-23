@@ -228,6 +228,11 @@ def _write_player(job: tuple[str, str]) -> None:
     write_json(Path(folder) / f"{player_id}.json", player_page(_svc, player_id))
 
 
+def _write_parity(path: str) -> None:
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    write_json(Path(path), parity_cases(_svc, parity_queries()))
+
+
 def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
 
@@ -250,10 +255,10 @@ def export(out: Path = OUT_DIR, parity: Path | None = None, limit: int | None = 
 
         ids = [str(i) for i in svc.backend.scored["player_id"]][:limit]
         with ProcessPoolExecutor(workers, initializer=_start_worker, initargs=(str(db_path),)) as pool:
+            cases = pool.submit(_write_parity, str(parity)) if parity else None  # runs beside the players
             list(pool.map(_write_player, [(i, str(players_dir)) for i in ids], chunksize=10))
-        if parity:
-            parity.parent.mkdir(parents=True, exist_ok=True)
-            write_json(parity, parity_cases(svc, parity_queries()))
+            if cases:
+                cases.result()
     return len(ids)
 
 
