@@ -123,7 +123,7 @@ Every constant lives in `scout/config.py` (`SCORING_CONFIG` and `POSITION_WEIGHT
 
 5. **Underrated (0 to 100)** is `(Translation − Attention + 100) / 2`. A score of 50 means fairly rated.
 
-6. **Ranking gate.** When sorting by Underrated, only players with Translation of at least 50 are eligible. Without this, unknown players ranked high just for being unknown, and 5 of the 10 planted decoys reached the top 50. The UI says how many players are hidden, and the Options menu can show them.
+6. **Ranking gate.** When sorting by Underrated, only players with Translation of at least 50 are eligible. Without this, unknown players ranked high just for being unknown, and 5 of the 10 planted decoys reached the top 50. The UI says how many players are hidden and lets you show them.
 
 7. **Explanations.** The top three factors are ranked by `weight × (percentile − 50)`. The top concern is the weakest stat, turnover rate included.
 
