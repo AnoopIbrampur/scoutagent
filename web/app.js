@@ -8,7 +8,7 @@ const narrow = matchMedia("(max-width: 899px)");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const SECTIONS = [["overview", "Overview"], ["fit", "Fit & leverage"], ["synergy", "Synergy"], ["report", "Report"]];
 const TABLES = [["offense", "Offense"], ["defense", "Defense"], ["playtypes_offense", "Play types"],
-  ["playtypes_defense", "Defending play types"]];
+  ["playtypes_defense", "Play types (D)"]];
 const CALL_TONE = { Sign: "good", Watch: "", Pass: "warn" };
 
 /** Build an element. Text always goes in as text, never as HTML. */
@@ -252,7 +252,7 @@ async function drawDetail(state, id, rank, data, mine) {
     return;
   }
   if (mine !== renderId) return; // they've already moved on to someone else
-  document.title = `${p.name} · ScoutAgent`;
+  if (state.p || !narrow.matches) document.title = `${p.name} · ScoutAgent`;
   const body = el("div", { class: "section", role: "tabpanel" }, VIEWS[state.s](p, data));
   box.replaceChildren(
     el("a", { class: "back", href: urlFor({ ...state, p: null }), onclick: (e) => {
@@ -289,12 +289,13 @@ async function render() {
     lastQuery = state.q;
     if (first && !state.q) { shown = data.examples.slice(0, 3); drawExamples(data.examples); } else rotate(data.examples);
   }
-  document.body.classList.toggle("searched", Boolean(state.q)); // the headline steps aside for results
+  const known = Boolean(state.p) && data.players.some((r) => r.id === state.p);
+  document.body.classList.toggle("searched", Boolean(state.q || known)); // the headline steps aside for results
   const f = parseQuery(state.q, data.rules);
   const found = state.q ? search(data.players, f, data.rules, { gated: !state.all }) : { results: [], total: 0, excluded: 0 };
-  drawSummary(state, f, found, data);
+  if (known && !state.q) $("summary").replaceChildren(); // a direct link to one player
+  else drawSummary(state, f, found, data);
   const ids = found.results.map((r) => r.player.id);
-  const known = state.p && data.players.some((r) => r.id === state.p);
   const id = known ? state.p : ids[0]; // the top match is open by default
   $("split").hidden = !id;
   $("split").classList.toggle("alone", !ids.length);
@@ -307,7 +308,7 @@ async function render() {
     if (a.dataset.id === id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
   }
   // On a phone the player is a screen of his own; beside the list there's room for both.
-  const wasReading = document.body.classList.contains("reading"), reading = Boolean(known);
+  const wasReading = document.body.classList.contains("reading"), reading = known;
   if (!wasReading && reading && lastPlayer) lastFromList = true;
   if (!reading) lastFromList = false;
   if (narrow.matches && wasReading !== reading) listScroll = reading ? scrollY : listScroll;

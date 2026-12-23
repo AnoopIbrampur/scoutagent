@@ -162,7 +162,7 @@ def player_page(svc: ScoutService, player_id: str) -> dict[str, Any]:
         "tiles": [
             ["Translation", score(s["translation_score"]), "Would his game hold up at D1?"],
             ["Underrated", score(s["underrated_score"]),
-             "Good and overlooked"],
+             "Translation minus attention"],
             ["Marketability", score(s["marketability_score"]), "Social following vs. all players"],
             ["PPG", f"{raw['points_pg']:.1f}", "Points per game"]],
         "reasons": [split_fact(f["text"]) for f in exp["top_factors"]],
