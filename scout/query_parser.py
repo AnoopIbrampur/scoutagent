@@ -149,6 +149,9 @@ _MAX_BEFORE = r"(?P<maxb>under|below|shorter than|less than|smaller than|at most
 _MIN_BEFORE = r"(?P<minb>over|above|taller than|at least|min(?:imum)?|>=?)"
 _MAX_AFTER = r"\s*(?P<maxa>or (?:shorter|under|smaller|less|below)|and (?:under|below)|max)"
 _MIN_AFTER = r"\s*(?P<mina>\+|or (?:taller|bigger|above|more)|and (?:up|above|taller))"
+_HEIGHT_RE = re.compile(rf"(?:{_MAX_BEFORE}|{_MIN_BEFORE})?\s*{_HEIGHT}(?:{_MAX_AFTER}|{_MIN_AFTER})?")
+_STRICT_MAX = ("under", "below", "shorter than", "less than", "smaller than", "<")
+_STRICT_MIN = ("over", "above", "taller than", ">")
 
 _DIVISION_RE = re.compile(r"\b(?:d|div(?:ision)?)[\s-]*(?P<n>iii|ii|i|1|2|3)\b|\b(?P<naia>naia)\b")
 _TARGET_BEFORE = re.compile(r"(?:\bto|\bfor|\binto|\bplay|\bat the|\bmove up to|\bjump to)\s*(?:the\s+)?$")
@@ -168,6 +171,10 @@ _POSITION_PATTERNS: list[tuple[str, list[str]]] = [
     (r"\bforwards?\b", ["SF", "PF"]),
 ]
 
+# Uppercase "C" on its own is a position. No lookbehind: the web page runs these same
+# patterns in the browser, and Safari before 16.4 can't compile one.
+_CENTER_RE = re.compile(r"(?:^|[^\w'’])C(?![\w'’])")
+
 _EMPHASIS_PATTERNS: list[tuple[str, str]] = [
     (r"pass(?:er|ing|es)?\b|playmak|assist|court vision|distribut|setting up", "passing"),
     (r"shoot|shooter|three|3[- ]?(?:pt|point)|sniper|marksman|spacing|jump ?shot", "shooting"),
@@ -180,6 +187,10 @@ _EMPHASIS_PATTERNS: list[tuple[str, str]] = [
 ]
 
 
+_TRANSLATION_SORT_RE = re.compile(
+    r"\b(?:most|best|safest)\b.*\b(?:d-?1[- ]ready|ready|translat\w*)\b|\brank(?:ed)? by translation\b")
+
+
 def _parse_height(ft: str, inch: str | None) -> int:
     return int(ft) * 12 + int(inch or 0)
 
@@ -187,14 +198,13 @@ def _parse_height(ft: str, inch: str | None) -> int:
 def _keyword_heights(q: str) -> tuple[int | None, int | None]:
     """Return (min_in, max_in) from phrases like "under 6'3", "6-8 or taller", "a 6'5 wing"."""
     hmin = hmax = None
-    pattern = re.compile(rf"(?:{_MAX_BEFORE}|{_MIN_BEFORE})?\s*{_HEIGHT}(?:{_MAX_AFTER}|{_MIN_AFTER})?")
-    for m in pattern.finditer(q):
+    for m in _HEIGHT_RE.finditer(q):
         h = _parse_height(m.group("ft"), m.group("inch"))
         if m.group("maxb"):
-            strict = m.group("maxb") in ("under", "below", "shorter than", "less than", "smaller than", "<")
+            strict = m.group("maxb") in _STRICT_MAX
             hmax = h - 1 if strict else h
         elif m.group("minb"):
-            strict = m.group("minb") in ("over", "above", "taller than", ">")
+            strict = m.group("minb") in _STRICT_MIN
             hmin = h + 1 if strict else h
         elif m.group("maxa"):
             hmax = h
@@ -226,7 +236,7 @@ def _keyword_positions(q: str, original: str) -> list[str]:
         if re.search(pat, work):
             found.extend(positions)
             work = re.sub(pat, " ", work)  # so "point guard" doesn't also match "guard"
-    if re.search(r"(?<![\w'’])C(?![\w'’])", original):  # uppercase "C" as a position
+    if _CENTER_RE.search(original):
         found.append("C")
     return list(dict.fromkeys(found))
 
@@ -241,9 +251,7 @@ def keyword_parse(query: str, known_schools: list[str] | None = None) -> SearchF
     hmin, hmax = _keyword_heights(q)
     if hmin and hmax and hmin > hmax:
         hmin = hmax = None
-    sort_by = "translation" if re.search(
-        r"\b(?:most|best|safest)\b.*\b(?:d-?1[- ]ready|ready|translat\w*)\b|\brank(?:ed)? by translation\b", q
-    ) else "underrated"
+    sort_by = "translation" if _TRANSLATION_SORT_RE.search(q) else "underrated"
     emphasis = [tag for pat, tag in _EMPHASIS_PATTERNS if re.search(pat, q)]
     clamp = lambda h: None if h is None else max(60, min(90, h))  # noqa: E731
     return SearchFilters(
