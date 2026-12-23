@@ -1,109 +1,33 @@
 # ScoutAgent
 
-A search tool for finding NCAA men's basketball players that recruiters overlook.
+ScoutAgent finds college basketball players that recruiters overlook, and shows an agency what to do about them.
 
-You type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"." ScoutAgent turns that into filters and ranks the matches with two scores. Translation asks whether a player's production would hold up at D1. Underrated asks how much better he is than the attention he gets. Click a player to see whether an agency should sign him, which D1 programs he'd fit, and what numbers to lead with. It also writes a scouting report, then checks every number in the report against his data so the model can't make up a stat.
+**[Try it in your browser](https://anoopibrampur.github.io/scoutagent/)**. There's nothing to install or sign in to.
 
-Try it: https://anoopibrampur.github.io/scoutagent/
+[![A search for a D2 point guard. The shortlist is on the left, and the top match's leverage points and best-fit D1 programs are on the right.](docs/screenshot.png)](https://anoopibrampur.github.io/scoutagent/)
 
-The idea behind it is simple. Attention follows big programs, not performance, so good players at small schools get missed.
+Attention follows big programs, not performance, so good players at small schools get missed. Type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"" and you get a ranked shortlist. Two scores drive it:
 
-This started as a practice build for Cal Hacks. All the data is synthetic, because most stats sites don't allow scraping. The generator plants 15 hidden gems, which gives the scoring something to be tested against.
+- **Translation:** would his production hold up at D1?
+- **Underrated:** how much better is he than the attention he gets?
 
-## How it fits together
+Open a player and you'll see a Sign, Watch or Pass call, the D1 programs where he'd fit, and the numbers to lead with when you talk to them. He also gets a written scouting report, and every number in it is checked against his data.
 
-```mermaid
-flowchart LR
-    subgraph Ingest
-        G[scripts/generate_seed_data.py] --> CSV[(seed CSV)]
-        CSV --> DS[DataSource<br/>SeedDataSource / ApifyDataSource stub]
-        DS --> DB[(DuckDB<br/>players · planted_gems · reports)]
-    end
-    subgraph Core["scout/ package"]
-        DB --> SC[scoring.py<br/>derive → adjust → D1 percentiles<br/>Translation · Attention · Underrated]
-        SC --> SB[search.py<br/>SearchBackend → DuckDBSearchBackend]
-        QP[query_parser.py<br/>Claude JSON schema → Pydantic<br/>→ retry → keyword fallback] --> SB
-        SC --> RP[report.py<br/>Claude or template<br/>→ number fact-check → cache]
-        RP <--> DB
-    end
-    SB & RP --> EX[scripts/export_static.py<br/>scores, reports, search rules as files]
-    EX --> WEB[Web page web/<br/>GitHub Pages]
-    UI[Streamlit ui/app.py] -- HTTP --> API[FastAPI api/main.py]
-    API --> QP & SB & RP
-    QP & RP -. structured outputs .-> CL[(Claude API)]
-```
+The players and schools are all made up. Most stats sites don't allow scraping, so a generator builds 600 players and hides 15 good ones among them to see if the scoring finds them. It does, but that isn't proof it works on real players (see [what the validation shows](#what-the-validation-shows) and the [known limitations](#known-limitations)). It can read real Synergy exports. None are in this repo.
 
-## Setup
+It started as a practice build for a hackathon. The notes from that are in [docs/hackathon-notes.md](docs/hackathon-notes.md).
 
-```bash
-cd scoutagent
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env              # add ANTHROPIC_API_KEY if you have one; the app works without it
-.venv/bin/python -m scripts.generate_seed_data
-```
+## The agency view
 
-## Running it
+Each player also gets the view a representation agency needs, in `scout/agency.py`.
 
-```bash
-.venv/bin/streamlit run ui/app.py                    # UI at http://localhost:8501
-```
+- **Representation call: Sign, Watch or Pass.** Sign means Translation of at least 75 and Underrated of at least 65 (he should hold up at D1, and the market hasn't noticed). Watch means Translation of at least 55. Everything else is Pass. The thresholds live in `config.REPRESENTATION_RULES`. On the synthetic data that's 8 Signs, 171 Watches and 421 Passes out of 600.
+- **Best-fit destinations.** D1 programs ranked by fit: 60% need and 40% style. Need is half "minutes opening up" (the share of the program's minutes at his position held by seniors) and half "edge" (whether he projects above their best returning player at his position). Programs with nobody at his position are skipped: in the synthetic data that only happens because positions were dealt out at random, and no real D1 program lacks a point guard. Style is how closely the program's play-type mix matches his, scaled across programs. Each program comes with one plain reason, like "2 seniors leaving at PG (56% of PG minutes); projects above their best returning PG (Translation 62.3); runs P&R Ball Handler on 19.3% of possessions, his most-used play type."
+- **Leverage points.** His strongest stats against D1 players at his position (85th percentile and up), plus marketability when it's high: the numbers to lead with when talking to a program or a collective.
 
-That's the whole app in one process. If there's no database yet, it builds the synthetic one on first load, which takes about a second.
+Reports include all three as their own sections, and the fact-check covers them too.
 
-The FastAPI service is optional. Run it when another program needs HTTP access, or to run the UI against it:
-
-```bash
-.venv/bin/uvicorn api.main:app --port 8000           # API, docs at http://localhost:8000/docs
-SCOUT_MODE=api .venv/bin/streamlit run ui/app.py     # UI talks to the API instead of running in process
-```
-
-Both paths call the same code in `scout/service.py`, so they return the same results.
-
-## The web version
-
-https://anoopibrampur.github.io/scoutagent/ is a plain website on GitHub Pages. It opens right away, never goes to sleep, and rebuilds itself after every push.
-
-GitHub Pages can't run Python, so the Python runs ahead of time. `scripts/export_static.py` scores all 600 players, writes and fact-checks their reports, and saves the results as files. The page in `web/` only reads those files. To build it and look at it locally:
-
-```bash
-.venv/bin/python -m scripts.export_static --parity build/parity.json
-node --test tests/web/parity.test.mjs
-python3 -m http.server 8530 --directory build/site   # then open http://localhost:8530
-```
-
-Search is the one part that has to run in the browser, so `web/search.js` is a second copy of the keyword parser and the ranking. Two copies can drift apart. To limit that, the patterns, weights and cutoff are exported from Python instead of retyped, and every build compares the two on 523 searches. If they disagree on a filter, a count or the order of players, nothing gets published. The build also stops if any report fails the fact-check.
-
-The export generates its players from scratch every time and never loads real rosters or Synergy exports, so those can't end up on the public page. A test runs it with real mode switched on and checks that only the generated players come out.
-
-There's no AI model behind the page. Reports come from the template, and searches go through the keyword parser. It can't import Synergy PDFs either. For any of that, run the Python app.
-
-### Hosting the Python app
-
-The Streamlit app also runs on Streamlit Community Cloud, which is free for public repos: https://scoutagent-ss.streamlit.app. To set up your own, sign in at share.streamlit.io, click Create app, and pick this repo with main file `ui/app.py` and Python 3.12 or 3.13.
-
-It has two quirks. A free app goes to sleep after a few days without visitors and takes about 30 seconds to wake. And after a push you have to reboot it (the ⋮ menu next to the app), because it keeps the old scoring engine in memory. Neither affects the web version, so that's the link to share.
-
-### Commands
-
-| Command | What it does |
-|---|---|
-| `python -m scripts.generate_seed_data` | Rebuilds the 600-player dataset and loads DuckDB. Prints summaries and the planted rows. |
-| `python -m scripts.evaluate_scoring` | Checks how many planted gems land in the top 50, and prints the top 10 with explanations. |
-| `python -m scripts.try_queries ["query"]` | Parses and searches from the terminal. |
-| `python -m scripts.warm_cache [n]` | Writes reports for the top n players ahead of a demo. |
-| `python -m scripts.import_synergy_pdfs <folder> [--load]` | Reads real Synergy PDF exports (Overall and play types), checks them against the rules, and shows what they imply about the RATING cutoffs. |
-| `python -m scripts.load_real_players --pdfs <folder> --template data/roster.csv` | Makes a roster CSV, pre-filled from the exports. |
-| `python -m scripts.load_real_players --pdfs <folder> --roster data/roster.csv` | Loads real players from the roster and exports, scores them, and previews the rankings. |
-| `SCOUT_DATASET=real uvicorn api.main:app --port 8000` | Runs the API on real players instead of synthetic ones. |
-| `python -m scripts.validate_transfers --simulate` | Self-test of the transfer check on simulated data with known level factors. |
-| `python -m scripts.validate_transfers --transfers data/transfers.csv` | Checks the scoring against real players who moved up to D1. |
-| `python -m scripts.export_static` | Builds the web version into `build/site`. |
-| `pytest -q` | Runs the 160 tests. |
-
-### No API key
-
-Everything still runs. Queries go through a keyword parser and reports come from a fixed template. The UI says which one produced each result. Once you add a key, cached template reports get replaced with Claude reports the next time someone asks for them.
+The programs in the demo are synthetic, so their rosters and styles are invented. The style ranking is only as good as the play-type data, which in the synthetic set comes from each roster's position mix. With real rosters and team Synergy exports, the same code ranks real destinations.
 
 ## How the scoring works
 
@@ -123,11 +47,13 @@ Every constant lives in `scout/config.py` (`SCORING_CONFIG` and `POSITION_WEIGHT
 
 5. **Underrated (0 to 100)** is `(Translation − Attention + 100) / 2`. A score of 50 means fairly rated.
 
-6. **Ranking gate.** When sorting by Underrated, only players with Translation of at least 50 are eligible. Without this, unknown players ranked high just for being unknown, and 5 of the 10 planted decoys reached the top 50. The UI says how many players are hidden and lets you show them.
+6. **Ranking gate.** When sorting by Underrated, only players with Translation of at least 50 are eligible. Without this, a player can rank high just for being unknown. The UI says how many players are hidden and lets you show them.
 
 7. **Explanations.** The top three factors are ranked by `weight × (percentile − 50)`. The top concern is the weakest stat, turnover rate included.
 
-**What the validation shows.** All 15 planted gems rank in the top 50 (the target was 10), and all of them sit in the top 22. Three of the 10 decoys still reach the top 50, down from five before followers moved out of Attention. With only two coarse attention signals left (stars and news), many players share an attention score, which spreads the gems out a little more than before. This shows the pipeline is wired correctly and the adjustments push the right way. It doesn't show the weights are right. The gems were built with an efficiency edge, and the weights reward efficiency, so passing was always likely. Checking them properly takes real data on players who moved up a level, which is what the transfer check below is for.
+### What the validation shows
+
+All 15 planted gems rank in the top 50 (the target was 10), and all of them sit in the top 22. Three of the 10 decoys still reach the top 50, down from five when followers still counted toward Attention. With only two coarse attention signals left (stars and news), many players share an attention score, which spreads the gems out a little more than before. This shows the pipeline is wired correctly and the adjustments push the right way. It doesn't show the weights are right. The gems were built with an efficiency edge, and the weights reward efficiency, so passing was always likely. Checking them properly takes real data on players who moved up a level, which is what the next section is for.
 
 ## Checking the scoring against real transfers
 
@@ -146,6 +72,22 @@ To run it on real players:
 3. `python -m scripts.validate_transfers --transfers data/transfers.csv` prints the report.
 
 Two things will bias the result, and the report says so. Players who barely played at D1 drop out of the level-factor check, which makes the factors look better than they are. And only the players good enough to move up are in the data at all, which narrows the range and pulls the correlations down.
+
+## The report fact-check
+
+The report prompt sees only a JSON of pre-rounded facts and must cite only those numbers. Then `check_numbers()` runs over the output:
+
+- It pulls out every number and ignores ones that are part of a name or phrase, like "D1", "per 40", "3-and-D" and "90 days".
+- It checks each remaining number against the input at the precision the report used, so 61.6% can be written as 62%. Percentile complements like "top 1%" are allowed.
+- Heights have to match exactly.
+- Spelled-out numbers count too. "Eight" has to round from a real value such as 7.6.
+- Fractions and multiples ("a third", "twice", "half of") are always flagged, since the data never contains them and a writer only gets one by doing math.
+
+`check_comparisons()` flags sentences that rank the player against people outside his data, like "the steepest discount on this board" or "best shooter in the conference". Each report sees one player, so it can't support those claims. Comparing him to D1 percentiles is fine.
+
+If anything is flagged or a section is missing, Claude gets one retry with the problems listed. Anything still flagged shows up in the UI as a warning. All 600 template reports pass, and planted fakes like `31.7 PPG` and `6'4"` get caught.
+
+**A test round.** Claude wrote reports for the top five players from the exact inputs the app would send. All five passed the original digit-only check. Reading them by hand turned up an invented fraction ("usage drops by a third") and six comparisons to other players, one of them false: it called a 0.74 multiplier the steepest when another player's was 0.69. Those sentences are now regression tests in `tests/test_report.py`.
 
 ## Synergy-format data
 
@@ -169,17 +111,106 @@ Percentiles need D1 players to compare against, so real players are measured aga
 
 The Synergy ranks shown in the app are percentiles across all 600 synthetic players with no level adjustment, the way Synergy does it. Scoring uses its own level-adjusted D1 percentiles.
 
-## The agency view
+## Known limitations
 
-Each player also gets the view a representation agency needs, in `scout/agency.py`.
+- The data is synthetic. Names and schools are generated, and any resemblance to real ones is coincidence. The distributions look plausible but aren't calibrated to real NCAA data.
+- The weights and level factors are judgment calls that haven't been tested against real outcomes.
+- It's one season of box-score and Synergy stats. There's no tracking data, no schedule strength beyond one conference number, and nothing on age, injuries or film.
+- The attention data is crude. Real follower and news counts would each need their own source.
+- The fact-check works by pattern. It catches wrong numbers and out-of-scope rankings. It won't catch a wrong claim that has no number in it ("elite defender"), or a real player's name in the archetype. A spelled-out number also passes if any value in the input rounds to it, so "thirty-four" slips through when he plays 33.5 minutes. The word checks catch most invented numbers, but not all.
+- The keyword fallback is regex-based. It handles common phrasings and nothing like the range Claude can.
+- The Claude paths have never run against the real API, because there was no key during development. Mocked tests cover them. Once you have a key, run `try_queries` and generate a report to see them work.
 
-- **Representation call: Sign, Watch or Pass.** Sign means Translation of at least 75 and Underrated of at least 65 (he should hold up at D1, and the market hasn't noticed). Watch means Translation of at least 55. Everything else is Pass. The thresholds live in `config.REPRESENTATION_RULES`. On the synthetic data that's 8 Signs, 171 Watches and 421 Passes out of 600.
-- **Best-fit destinations.** D1 programs ranked by fit: 60% need and 40% style. Need is half "minutes opening up" (the share of the program's minutes at his position held by seniors) and half "edge" (whether he projects above their best returning player at his position). Programs with nobody at his position are skipped: in the synthetic data that only happens because positions were dealt out at random, and no real D1 program lacks a point guard. Style is how closely the program's play-type mix matches his, scaled across programs. Each program comes with one plain reason, like "2 seniors leaving at PG (56% of PG minutes); projects above their best returning PG (Translation 62.3); runs P&R Ball Handler on 19.3% of possessions, his most-used play type."
-- **Leverage points.** His strongest stats against D1 players at his position (85th percentile and up), plus marketability when it's high: the numbers to lead with when talking to a program or a collective.
+## How it fits together
 
-Reports include all three as their own sections, and the fact-check covers them too.
+```mermaid
+flowchart LR
+    subgraph Data
+        G[Synthetic generator] --> DB[(DuckDB)]
+        PDF[Synergy PDF exports<br/>+ roster CSV] -. real players, local only .-> DB
+    end
+    subgraph Core["scout/ package"]
+        DB --> SC[scoring.py<br/>Translation · Attention · Underrated]
+        SC --> SB[search.py<br/>filter and rank]
+        QP[query_parser.py<br/>Claude or keywords] --> SB
+        SC --> AG[agency.py<br/>call · fits · leverage]
+        AG --> RP[report.py<br/>Claude or template<br/>+ number check]
+        SB & AG & RP --> SV[service.py]
+    end
+    SV --> EX[export_static.py] --> WEB[Web page<br/>GitHub Pages]
+    SV --> UI[Streamlit app]
+    SV --> API[FastAPI, optional]
+```
 
-The programs in the demo are synthetic, so their rosters and styles are invented. The style ranking is only as good as the play-type data, which in the synthetic set comes from each roster's position mix. With real rosters and team Synergy exports, the same code ranks real destinations.
+`scout/service.py` handles every search, player page and report for both the Streamlit app and the API. The web export starts from the same code and saves the results as files.
+
+## Running it yourself
+
+You need Python 3.12 or newer. The web version's search test also needs Node 22.
+
+```bash
+git clone https://github.com/AnoopIbrampur/scoutagent
+cd scoutagent
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/streamlit run ui/app.py                    # UI at http://localhost:8501
+```
+
+That's the whole app in one process. If there's no database yet, it builds the synthetic one on first load, which takes a few seconds.
+
+The FastAPI service is optional. Run it when another program needs HTTP access, or to run the UI against it:
+
+```bash
+.venv/bin/uvicorn api.main:app --port 8000           # API, docs at http://localhost:8000/docs
+SCOUT_MODE=api .venv/bin/streamlit run ui/app.py     # UI talks to the API instead of running in process
+```
+
+Both paths call the same code in `scout/service.py`, so they return the same results.
+
+### With or without an API key
+
+Everything runs without one. Queries go through a keyword parser and reports come from a fixed template. The UI says which one produced each result. To use Claude, copy `.env.example` to `.env` and add your `ANTHROPIC_API_KEY`. Cached template reports get replaced with Claude reports the next time someone asks for them.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `python -m scripts.generate_seed_data` | Rebuilds the 600-player dataset and loads DuckDB. Prints summaries and the planted rows. |
+| `python -m scripts.evaluate_scoring` | Checks how many planted gems land in the top 50, and prints the top 10 with explanations. |
+| `python -m scripts.try_queries ["query"]` | Parses and searches from the terminal. |
+| `python -m scripts.warm_cache [n]` | Writes reports for the top n players ahead of a demo. |
+| `python -m scripts.import_synergy_pdfs <folder> [--load]` | Reads real Synergy PDF exports (Overall and play types), checks them against the rules, and shows what they imply about the RATING cutoffs. |
+| `python -m scripts.load_real_players --pdfs <folder> --template data/roster.csv` | Makes a roster CSV, pre-filled from the exports. |
+| `python -m scripts.load_real_players --pdfs <folder> --roster data/roster.csv` | Loads real players from the roster and exports, scores them, and previews the rankings. |
+| `SCOUT_DATASET=real uvicorn api.main:app --port 8000` | Runs the API on real players instead of synthetic ones. |
+| `python -m scripts.validate_transfers --simulate` | Self-test of the transfer check on simulated data with known level factors. |
+| `python -m scripts.validate_transfers --transfers data/transfers.csv` | Checks the scoring against real players who moved up to D1. |
+| `python -m scripts.export_static` | Builds the web version into `build/site`. |
+| `pytest -q` | Runs the 160 tests. One is skipped unless you have real Synergy exports. |
+
+## The web version
+
+https://anoopibrampur.github.io/scoutagent/ is a plain website on GitHub Pages. It opens right away, never goes to sleep, and rebuilds itself after every push.
+
+GitHub Pages can't run Python, so the Python runs ahead of time. `scripts/export_static.py` scores all 600 players, writes and fact-checks their reports, and saves the results as files. The page in `web/` only reads those files. To build it and look at it locally:
+
+```bash
+.venv/bin/python -m scripts.export_static --parity build/parity.json
+node --test tests/web/parity.test.mjs
+python3 -m http.server 8530 --directory build/site   # then open http://localhost:8530
+```
+
+Search is the one part that has to run in the browser, so `web/search.js` is a second copy of the keyword parser and the ranking. Two copies can drift apart. To limit that, the patterns, weights and cutoff are exported from Python instead of retyped, and every build compares the two on 523 searches. If they disagree on a filter, a count or the order of players, nothing gets published. The build also stops if any report fails the fact-check.
+
+The export generates its players from scratch every time and never loads real rosters or Synergy exports, so those can't end up on the public page. A test runs it with real mode switched on and checks that only the generated players come out.
+
+There's no AI model behind the page. Reports come from the template, and searches go through the keyword parser. It can't import Synergy PDFs either. For any of that, run the Python app.
+
+### Hosting the Python app
+
+The Streamlit app also runs on Streamlit Community Cloud, which is free for public repos: https://scoutagent-ss.streamlit.app. To set up your own, sign in at share.streamlit.io, click Create app, and pick this repo with main file `ui/app.py` and Python 3.12 or 3.13.
+
+It has two quirks. A free app goes to sleep after a few days without visitors and takes 30 to 45 seconds to wake. And after a push you have to reboot it (the ⋮ menu next to the app), because it keeps the old scoring engine in memory. Neither affects the web version, so that's the link to share.
 
 ## UI design
 
@@ -193,53 +224,3 @@ Both front ends follow Apple's interface principles. These notes describe the St
 - Colors are Apple's system colors for light and dark, set in `.streamlit/config.toml`, so the app follows your OS setting. Surfaces take their tint from the text color, so they stay readable even if Streamlit's theme and the OS disagree.
 - The list and player stack when there isn't room for both, and the metric tiles wrap instead of truncating.
 - It respects reduced motion, reduced transparency and higher contrast settings, and buttons are at least 44pt tall.
-
-## The report fact-check
-
-The report prompt sees only a JSON of pre-rounded facts and must cite only those numbers. Then `check_numbers()` runs over the output:
-
-- It pulls out every number and ignores ones that are part of a name or phrase, like "D1", "per 40", "3-and-D" and "90 days".
-- It checks each remaining number against the input at the precision the report used, so 61.6% can be written as 62%. Percentile complements like "top 1%" are allowed.
-- Heights have to match exactly.
-- Spelled-out numbers count too. "Eight" has to round from a real value such as 7.6.
-- Fractions and multiples ("a third", "twice", "half of") are always flagged, since the data never contains them and a writer only gets one by doing math.
-
-`check_comparisons()` flags sentences that rank the player against people outside his data, like "the steepest discount on this board" or "best shooter in the conference". Each report sees one player, so it can't support those claims. Comparing him to D1 percentiles is fine.
-
-If anything is flagged or a section is missing, Claude gets one retry with the problems listed. Anything still flagged shows up in the UI as a warning. All 600 template reports pass, and planted fakes like `31.7 PPG` and `6'4"` get caught.
-
-**A test round.** Claude wrote reports for the top five players from the exact inputs the app would send. All five passed the original digit-only check. Reading them by hand turned up an invented fraction ("usage drops by a third") and six comparisons to other players, one of them false: it called a 0.74 multiplier the steepest when another player's was 0.69. Those sentences are now regression tests in `tests/test_report.py`.
-
-## Known limitations
-
-- The data is synthetic. Names and schools are generated, and any resemblance to real ones is coincidence. The distributions look plausible but aren't calibrated to real NCAA data.
-- The weights and level factors are judgment calls that haven't been tested against real outcomes.
-- It's one season of box-score and Synergy stats. There's no tracking data, no schedule strength beyond one conference number, and nothing on age, injuries or film.
-- The attention data is crude. Real follower and news counts would each need their own source.
-- The fact-check works by pattern. It catches wrong numbers and out-of-scope rankings. It won't catch a wrong claim that has no number in it ("elite defender"), or a real player's name in the archetype. A spelled-out number also passes if any value in the input rounds to it, so "thirty-four" slips through when he plays 33.5 minutes. The word checks catch most invented numbers, but not all.
-- The keyword fallback is regex-based. It handles common phrasings and nothing like the range Claude can.
-- The Claude paths have never run against the real API, because there was no key during development. Mocked tests cover them. Once you have a key, run `try_queries` and generate a report to see them work.
-
-## Lessons for the real event
-
-What took longest:
-
-1. Scoring calibration, not code. Making Underrated mean "good and overlooked" instead of just "overlooked" took the decoys and the gate. Plant decoys from the start and leave real time for this.
-2. False positives in the fact-check. Numbers like "90 days" and "3-and-D" flagged clean reports. Run the checker over every template output early and these show up in seconds.
-3. Natural-language edge cases. "Translate to D1" isn't a D1 filter, and heights come as 6'3", 6-3, 6’3” and "or shorter". Write these as parametrized tests first.
-4. Streamlit state. Callbacks, `session_state` and dataframe row selection take some getting used to.
-
-Worth learning before Cal Hacks:
-
-- Claude's structured outputs (`output_config.format` with a JSON schema). Current Sonnet and Opus models reject forced tool use, so don't plan on `tool_choice` to get JSON.
-- Streamlit's `st.dataframe(on_select="rerun")`, `st.form`, button callbacks and `st.cache_data`.
-- A FastAPI app factory with `TestClient`, so tests can inject a backend and a temp database.
-- DuckDB's `register()` for running SQL over a pandas DataFrame, and its single-writer file lock. Keep file connections short.
-
-What to cut first if time runs short:
-
-1. The FastAPI layer. Streamlit can import `scout` directly, which saves about an hour of plumbing and one process to keep alive.
-2. Skill-based re-ranking and the "include gated" option.
-3. The Claude query parser. The keyword parser plus example buttons is enough for a demo.
-
-Don't cut the template report fallback or the report cache. They're what keep a live demo from dying.
