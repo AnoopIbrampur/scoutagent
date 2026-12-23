@@ -59,7 +59,8 @@ function urlFor({ q, p, s, all }) {
   if (all) u.set("all", "1");
   if (p) u.set("p", p);
   if (p && s && s !== "overview") u.set("s", s);
-  return u.size ? `?${u}` : "./";
+  const query = u.toString(); // not u.size: Safari before 17 doesn't have it, and links would all go home
+  return query ? `?${query}` : "./";
 }
 function go(change, { replace = false } = {}) {
   history[replace ? "replaceState" : "pushState"]({ inApp: true }, "", urlFor({ ...readURL(), ...change }));
