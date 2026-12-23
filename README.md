@@ -4,6 +4,8 @@ A search tool for finding NCAA men's basketball players that recruiters overlook
 
 You type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"." ScoutAgent turns that into filters and ranks the matches with two scores. Translation asks whether a player's production would hold up at D1. Underrated asks how much better he is than the attention he gets. Click a player to see whether an agency should sign him, which D1 programs he'd fit, and what numbers to lead with. It also writes a scouting report, then checks every number in the report against his data so the model can't make up a stat.
 
+Try it: https://anoopibrampur.github.io/scoutagent/
+
 The idea behind it is simple. Attention follows big programs, not performance, so good players at small schools get missed.
 
 This started as a practice build for Cal Hacks. All the data is synthetic, because most stats sites don't allow scraping. The generator plants 15 hidden gems, which gives the scoring something to be tested against.
@@ -24,6 +26,8 @@ flowchart LR
         SC --> RP[report.py<br/>Claude or template<br/>→ number fact-check → cache]
         RP <--> DB
     end
+    SB & RP --> EX[scripts/export_static.py<br/>scores, reports, search rules as files]
+    EX --> WEB[Web page web/<br/>GitHub Pages]
     UI[Streamlit ui/app.py] -- HTTP --> API[FastAPI api/main.py]
     API --> QP & SB & RP
     QP & RP -. structured outputs .-> CL[(Claude API)]
@@ -56,17 +60,31 @@ SCOUT_MODE=api .venv/bin/streamlit run ui/app.py     # UI talks to the API inste
 
 Both paths call the same code in `scout/service.py`, so they return the same results.
 
-### Hosting a demo link
+## The web version
 
-The app deploys as is to Streamlit Community Cloud, which is free for public repos:
+https://anoopibrampur.github.io/scoutagent/ is a plain website on GitHub Pages. It opens right away, never goes to sleep, and rebuilds itself after every push.
 
-1. Sign in at share.streamlit.io with GitHub and click Create app.
-2. Pick this repo, branch `main`, main file `ui/app.py`. Under Advanced settings, pick Python 3.12 or 3.13 (anything from 3.11 up works).
-3. Deploy. The first boot installs the requirements and builds the synthetic dataset.
+GitHub Pages can't run Python, so the Python runs ahead of time. `scripts/export_static.py` scores all 600 players, writes and fact-checks their reports, and saves the results as files. The page in `web/` only reads those files. To build it and look at it locally:
 
-After pushing a change, reboot the app from share.streamlit.io (the ⋮ menu next to the app, then Reboot). The app keeps its scoring engine in memory, and a redeploy alone can leave the old one running behind the new screens. The first load after a reboot takes about 30 seconds while it builds the dataset.
+```bash
+.venv/bin/python -m scripts.export_static --parity build/parity.json
+node --test tests/web/parity.test.mjs
+python3 -m http.server 8530 --directory build/site   # then open http://localhost:8530
+```
 
-A free app goes to sleep after a few days without visitors, and the next visit takes about 30 seconds to wake it. Open the link yourself before sharing it. The hosted app has no API key, so queries use the keyword parser and reports use the offline template. It only ever shows synthetic players.
+Search is the one part that has to run in the browser, so `web/search.js` is a second copy of the keyword parser and the ranking. Two copies can drift apart. To limit that, the patterns, weights and cutoff are exported from Python instead of retyped, and every build compares the two on 523 searches. If they disagree on a filter, a count or the order of players, nothing gets published. The build also stops if any report fails the fact-check.
+
+The export builds its own synthetic dataset in a temporary folder. It never reads `data/`, so real Synergy exports can't end up on the public page.
+
+There's no AI model behind the page. Reports come from the template, and searches go through the keyword parser. It can't import Synergy PDFs either. For any of that, run the Python app.
+
+### Hosting the Python app
+
+The Streamlit app also runs on Streamlit Community Cloud, which is free for public repos: https://scoutagent-ss.streamlit.app. To set up your own, sign in at share.streamlit.io, click Create app, and pick this repo with main file `ui/app.py` and Python 3.12 or 3.13.
+
+It has two quirks. A free app goes to sleep after a few days without visitors and takes about 30 seconds to wake. And after a push you have to reboot it (the ⋮ menu next to the app), because it keeps the old scoring engine in memory. Neither affects the web version, so that's the link to share.
+
+### Commands
 
 | Command | What it does |
 |---|---|
@@ -80,7 +98,8 @@ A free app goes to sleep after a few days without visitors, and the next visit t
 | `SCOUT_DATASET=real uvicorn api.main:app --port 8000` | Runs the API on real players instead of synthetic ones. |
 | `python -m scripts.validate_transfers --simulate` | Self-test of the transfer check on simulated data with known level factors. |
 | `python -m scripts.validate_transfers --transfers data/transfers.csv` | Checks the scoring against real players who moved up to D1. |
-| `pytest -q` | Runs the 136 tests. |
+| `python -m scripts.export_static` | Builds the web version into `build/site`. |
+| `pytest -q` | Runs the 160 tests. |
 
 ### No API key
 
@@ -164,7 +183,7 @@ The programs in the demo are synthetic, so their rosters and styles are invented
 
 ## UI design
 
-The Streamlit UI (`ui/app.py`, styles in `ui/style.css`) follows Apple's interface principles.
+Both front ends follow Apple's interface principles. These notes describe the Streamlit UI (`ui/app.py`, styles in `ui/style.css`). The web page (`web/`) works the same way, with three differences: on a phone a player opens as his own screen with a Back link, the cutoff toggle sits next to the count it changes, and every search and player has its own link you can send someone.
 
 - The path is search, shortlist, player. The shortlist and the player sit side by side and the top match opens on its own. Synergy tables and the report sit one level down behind a segmented control, and the gate option lives in an Options menu.
 - Text uses the system font, with tight spacing on the big headline, normal spacing on body text, and tabular numbers so stats line up.
