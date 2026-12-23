@@ -74,7 +74,7 @@ python3 -m http.server 8530 --directory build/site   # then open http://localhos
 
 Search is the one part that has to run in the browser, so `web/search.js` is a second copy of the keyword parser and the ranking. Two copies can drift apart. To limit that, the patterns, weights and cutoff are exported from Python instead of retyped, and every build compares the two on 523 searches. If they disagree on a filter, a count or the order of players, nothing gets published. The build also stops if any report fails the fact-check.
 
-The export builds its own synthetic dataset in a temporary folder. It never reads `data/`, so real Synergy exports can't end up on the public page.
+The export generates its players from scratch every time and never loads real rosters or Synergy exports, so those can't end up on the public page. A test runs it with real mode switched on and checks that only the generated players come out.
 
 There's no AI model behind the page. Reports come from the template, and searches go through the keyword parser. It can't import Synergy PDFs either. For any of that, run the Python app.
 

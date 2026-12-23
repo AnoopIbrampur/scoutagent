@@ -14,8 +14,8 @@ same patterns and weights as scout/ (exported below, not retyped). Numbers peopl
 formatted here too, because Python and JavaScript round ties differently (4.625 -> 4.62
 in one and 4.63 in the other), and the tiles have to agree with the report.
 
-Only synthetic players are ever exported: the data is built from scratch in a temporary
-folder, so real Synergy exports sitting in data/ can't reach a public page.
+Only synthetic players are ever exported: they are generated from scratch into a temporary
+database on every run, and real rosters and Synergy exports are never loaded.
 """
 
 from __future__ import annotations
