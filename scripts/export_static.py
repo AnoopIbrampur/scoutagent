@@ -124,11 +124,11 @@ def synergy_page(syn: dict[str, list[dict[str, Any]]] | None) -> dict[str, Any] 
     o, d = total["offense"], total["defense"]
     tiles, ratings = [], []
     if o:
-        tiles += [["Points / poss.", f"{o['ppp']:.3f}", "Points he scores per possession he uses"],
-                  ["Shot-making", f"{o['ssm']:+.2f}", "Points per shot above what his shot quality predicts (SSM)"],
-                  ["Turnover rate", f"{100 * o['to_pct']:.1f}%", "Share of his possessions that end in a turnover"]]
+        tiles += [["Points / poss.", f"{o['ppp']:.3f}", "Scored when he uses one"],
+                  ["Shot-making", f"{o['ssm']:+.2f}", "Per shot, over what was expected"],
+                  ["Turnover rate", f"{100 * o['to_pct']:.1f}%", "Of his possessions"]]
     if d:
-        tiles.append(["Allowed / poss.", f"{d['ppp']:.3f}", "Points per possession when he is the defender"])
+        tiles.append(["Allowed / poss.", f"{d['ppp']:.3f}", "When he is the defender"])
     for side, row in (("Offense", o), ("Defense", d)):
         if row and row["rating"]:
             tone = "good" if row["rating"] in GOOD_RATINGS else "warn" if row["rating"] in WEAK_RATINGS else ""
@@ -151,6 +151,7 @@ def player_page(svc: ScoutService, player_id: str) -> dict[str, Any]:
 
     count = lambda v: "?" if v is None else f"{v:,.0f}"  # noqa: E731
     notes = [*exp["notes"],
+             "Underrated is Translation minus Attention, rescaled to 0–100",
              f"Attention {score(s['attention_score'])} from {count(raw['recruiting_stars'])}★ and "
              f"{count(raw['news_mentions_90d'])} news mentions (90 days)",
              f"Marketability {score(s['marketability_score'])} from {count(raw['social_followers'])} followers"]
@@ -159,14 +160,14 @@ def player_page(svc: ScoutService, player_id: str) -> dict[str, Any]:
         "id": player_id, "name": s["name"], "call": ag["call"], "call_reason": ag["call_reason"],
         "meta": f"{s['height']} {s['position']} · {s['school']} · {s['division']} {s['conference'] or ''} · {s['class_year']}",
         "tiles": [
-            ["Translation", score(s["translation_score"]), "Would his production hold up at D1? 0–100"],
+            ["Translation", score(s["translation_score"]), "Would his game hold up at D1?"],
             ["Underrated", score(s["underrated_score"]),
-             f"Translation {score(s['translation_score'])} minus Attention {score(s['attention_score'])}, rescaled 0–100"],
-            ["Marketability", score(s["marketability_score"]), "Social following as a percentile of all players"],
+             "Good and overlooked"],
+            ["Marketability", score(s["marketability_score"]), "Social following vs. all players"],
             ["PPG", f"{raw['points_pg']:.1f}", "Points per game"]],
         "reasons": [split_fact(f["text"]) for f in exp["top_factors"]],
         "concern": split_fact(exp["top_concern"]["text"]),
-        "chart": [[c["label"], c["percentile"], c["weight"] > 0]
+        "chart": [[c["label"], c["percentile"], f"{float(row['pct_' + c['stat']]):.0f}", c["weight"] > 0]
                   for c in sorted(p["percentiles_vs_d1_position"], key=lambda c: -c["percentile"])],
         "box": [["RPG", f"{raw['rebounds_pg']:.1f}"], ["APG", f"{raw['assists_pg']:.1f}"],
                 ["TS%", f"{100 * der['ts_pct']:.1f}%"], ["AST/TO", f"{der['ast_to']:.2f}"], ["3P%", three]],

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ScoutAgent</title>
+<meta name="description" content="Describe the player you need. ScoutAgent finds small-school players whose production should hold up at D1, and shows where they'd fit.">
+<meta property="og:title" content="ScoutAgent">
+<meta property="og:description" content="Find the players attention missed. Describe who you need and see who to sign, where he'd fit, and what to lead with.">
+<meta property="og:type" content="website">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏀%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="search.js">
+<link rel="preload" href="data/index.json" as="fetch" crossorigin>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="hero">
+  <p class="overline"><a href="./" id="home">ScoutAgent</a></p>
+  <h1>Find the players attention missed.</h1>
+  <p class="lede">Built for player representation. Describe who you need, and ScoutAgent finds small-school players whose production should translate to D1, says whether to sign them, and shows where they'd fit.</p>
+  <p class="demo-note">Demo data: every player and school here is made up.</p>
+</header>
+
+<form class="searchbar" id="search" role="search" action="./">
+  <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
+  <button class="primary" type="submit">Search</button>
+</form>
+
+<nav class="examples" aria-label="Example searches">
+  <span id="pills"></span>
+  <button type="button" class="quiet" id="more">More ideas</button>
+</nav>
+
+<main>
+  <section id="summary" aria-live="polite"></section>
+  <div class="split" id="split" hidden>
+    <section id="shortlist" aria-label="Shortlist"></section>
+    <article id="detail" aria-label="Player"></article>
+  </div>
+</main>
+
+<noscript><p class="panel">ScoutAgent needs JavaScript to search.</p></noscript>
+
+<footer>
+  <p>Scores come from a hand-set formula and haven't been tested against real transfers yet. Treat a call as a reason to watch film, not a verdict.</p>
+  <p><a href="https://github.com/AnoopIbrampur/scoutagent">How it works, and the code</a></p>
+</footer>
+</body>
+</html>
