@@ -1,6 +1,6 @@
 # Can ScoutAgent be tested on real transfers?
 
-**Go.** All three stop conditions pass. Two rules need a decision before the transfer table is built, mainly how to treat players who had to sit out a year.
+**Go.** All three stop conditions pass. The two rules this note raised, on sit-out years and two-team seasons, were approved on 2026-12-30 and are in `scout/transfers.py`.
 
 Checked 2026-12-30 on seasons 2014 to 2026 (named for the year they end). No outcomes were computed: "arrived" means listed by the new team, whether or not he played.
 
@@ -33,11 +33,11 @@ A move up: 200+ minutes for a D1 team, then next listed, one or two seasons late
 
 **5. How complete is each season?** Box scores cover at least 99.3% of the games counted in the ratings, which come from the same publisher. Eastern Washington's 2017 games are all missing. Minutes are blank in 34% to 39% of rows, nearly all marked as not playing. **2021:** 347 of 357 D1 teams have games, with a median of 24 instead of about 32.
 
-## To decide before the table is built
+## Decided before the table was built
 
 1. **Sit-out years.** Until December 2020, many transfers had to sit out a year, and this source lists players who aren't playing. Of the 490 moves up arriving in 2016 to 2020, 425 were listed the very next season. An unknown share were sitting out, and the draft rules score them as 0 minutes. Without those 425, 2016 to 2024 would have 936, just under the limit.
-   *Suggested, for those arrivals only:* if he has no minutes all season, use his next season at that school, or mark him unknown. This changes the rule that anyone who never played counts as 0, and it also excuses eligible players who never got in a game. So report 2021 and later on their own too. Some second-time transfers also sat out until December 2023.
-2. **Two teams in one season** (109 players, left out above). *Suggested:* ignore a listing covering under a quarter of a team's games, and leave out anyone still on two teams.
+   *Rule, for those arrivals only:* if he has no minutes all season, use his next season at that school, or mark him unknown. This changes the rule that anyone who never played counts as 0, and it also excuses eligible players who never got in a game. So 2021 and later will be reported on their own too. Some second-time transfers also sat out until December 2023.
+2. **Two teams in one season** (109 players, left out above). *Rule:* ignore a listing covering under a quarter of a team's games, and leave out anyone still on two teams. This adds 42 moves up and removes none: 2,314 in all, with 1,391 in 2016 to 2024, 395 in 2025 and 465 in 2026.
 
 ## To decide in the test plan
 
@@ -48,13 +48,14 @@ A move up: 200+ minutes for a D1 team, then next listed, one or two seasons late
    | 2026 (458) | 0.07 to 0.12 | 0.05 to 0.085 |
    | 2025 and 2026 (850) | 0.05 to 0.09 | 0.035 to 0.065 |
 
-4. **Shot attempts.** *Suggested:* the shipped score keeps its estimate, and the refitted score uses real attempts.
+4. **Shot attempts.** Nothing to decide. The scoring code estimates them, but with unrounded averages the estimate matches the real count (within 0.13 a game for every player, 2014 to 2024).
 
 ## Check it yourself
 
 ```bash
 .venv/bin/python -m scripts.fetch_real_data    # 94 MB, checked against the published SHA-256
 .venv/bin/python -m scripts.check_real_data    # prints the counts above in a few seconds
+.venv/bin/python -m scripts.build_transfers    # rebuilds the table and compares it with these counts
 ```
 
 The 20 hand-checked cases go to `data/real/hand_check.csv`, which isn't committed because it names real people. To test whether listings can be trusted, the script also looks for blank minutes, through 2024 only, among players who never changed teams or were listed for two at once.

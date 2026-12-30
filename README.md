@@ -186,7 +186,7 @@ Everything runs without one. Queries go through a keyword parser and reports com
 | `python -m scripts.validate_transfers --simulate` | Self-test of the transfer check on simulated data with known level factors. |
 | `python -m scripts.validate_transfers --transfers data/transfers.csv` | Checks the scoring against real players who moved up to D1. |
 | `python -m scripts.export_static` | Builds the web version into `build/site`. |
-| `pytest -q` | Runs the 160 tests. One is skipped unless you have real Synergy exports. |
+| `pytest -q` | Runs all the tests. One is skipped unless you have real Synergy exports. |
 
 ## The web version
 
