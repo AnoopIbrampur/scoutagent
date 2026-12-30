@@ -1,6 +1,6 @@
 # Test plan: does ScoutAgent's score predict who plays after moving up?
 
-**Status: draft, waiting for Anoop's yes.** Written 2026-12-30, before any outcome was computed. After the yes, any change is added at the bottom with its date and reason.
+**Status: approved by Anoop on 2026-12-30,** before any outcome was computed. Any change after that is added at the bottom with its date and reason.
 
 ## The question
 
@@ -13,9 +13,9 @@ A "no" is an acceptable answer and will be published the same way.
 - Anything about the Synergy part of the score (32% of its weight), or the Attention and Underrated scores. The source has none of that data.
 - Whether the tool finds players nobody wanted. Everyone here was already picked by a stronger program.
 
-## Decisions for Anoop
+## Decisions, approved by Anoop on 2026-12-30
 
-**1. Which arrivals stay locked? I recommend 2025 and 2026 together, which reverses what I said before.** The data note suggested 2026 alone, based on a rough simulation. A better one, using the real pre-move numbers, shows that test is weaker than I said:
+**1. Arrivals in 2025 and 2026 stay locked together.** The data note first suggested 2026 alone, based on a rough simulation. A better one, using the real pre-move numbers, showed that test would be weaker:
 
 | Locked | Players | True edge caught 80% of the time | Chance of a win if the true edge is 0.08 |
 |---|---|---|---|
@@ -24,13 +24,13 @@ A "no" is an acceptable answer and will be published the same way.
 
 The edge is the difference in rank correlation between our score and a baseline. The ranges cover the first three baselines below. The fourth is nearly the same as the shipped score, so they don't apply to it. The simulation guesses that the baseline's own correlation is 0.3, and that the refitted score overlaps with it as much as today's score does.
 
-The cost is losing 2025 as a separate check. That leaves 1,391 moves to develop on, and later seasons there can check earlier ones. `box_bpm` has also already seen 2025 (see Baselines), so 2025 is a poor season for choosing a baseline. **This can't be changed once any outcome is computed.**
+The cost is losing 2025 as a separate check. That leaves 1,391 moves to develop on, and later seasons there can check earlier ones. **This can't be changed once any outcome is computed.**
 
-*If the answer is 2026 alone:* the baseline is chosen on 2016 to 2025, and 2025 is opened once, after the refitted weights are committed, with no refitting afterwards. Everything else stays the same.
+**2. A rotation player** averages 15+ minutes over all the team's games, which is a minutes share of at least 37.5%.
 
-**2. What counts as a rotation player?** The draft said 15+ minutes per game. I recommend counting all the team's games, which is a minutes share of at least 37.5%. Otherwise someone who played 25 minutes in each of two games counts.
+**3. The top quarter** is picked inside each new-team strength group. A top quarter taken overall could look good just by favoring players who joined weaker teams.
 
-**3. Where does the "top quarter" come from?** I recommend the top quarter inside each new-team strength group. A top quarter taken overall could look good just by favoring players who joined weaker teams.
+**4. Shot attempts** keep the existing formula, and the win rule stays as written below.
 
 ## Who is in the test
 
@@ -108,7 +108,7 @@ Report all of these, good or bad. The refitted score is judged only on seasons i
 5. If a bug forces a second run, report both results and the fix.
 6. The live check on 2027 gets its own written rule then.
 
-The code will refuse to compute an outcome for a locked arrival without an explicit flag. Today that covers 2026. If decision 1 is yes, 2025 is added before any development starts. 2025 player stats stay readable, because they are the inputs for 2026 arrivals. 2027 files stay blocked.
+The code will refuse to compute an outcome for a locked arrival without an explicit flag. That covers arrivals in 2025 and 2026, and was set before any development started. 2025 player stats stay readable, because they are the inputs for 2026 arrivals. 2027 files stay blocked.
 
 ## Smaller choices already in the code
 
@@ -132,5 +132,18 @@ The code will refuse to compute an outcome for a locked arrival without an expli
 .venv/bin/python -m scripts.build_transfers    # the counts
 .venv/bin/python -m scripts.power_check        # the simulation, about 12 seconds
 ```
+
+## Added after approval
+
+**2026-12-30, a later step: a live board for the current season.** Asked for by Anoop with his approval. It is built after Phase 3 and before the public page. It changes nothing above, including the locked run.
+
+- **Freeze first.** The 2027 live check must be finished: players scored from their 2026 stats, with the file's hash and the scoring rule committed. Only then are 2027 files unblocked, and only for this board. No weight changes using 2027 data until that check has been scored.
+- **Data:** the 2027 files for player box scores, rosters, player bios, team ratings and conferences. Fetched at most once a day, only if changed, and kept in `data/real/live/`.
+- **What it shows,** in the local app: every D1 player with his score from this season's stats, team strength, position, height, class year, last game played, and score change over the last 14 days. It opens on high scores at weaker programs, with filters.
+- **If the score didn't beat the baseline** in Phase 3, the board says so and sorts by that baseline.
+- **Labels:** the data's date, a warning when it is over 3 days old, and a small-sample mark under 200 minutes. No Attention or Underrated score, and no Sign, Watch or Pass. It says it doesn't know who is in the transfer portal.
+- **Refreshing:** one command. If a download fails, the last good board stays. Anoop is asked before it is scheduled.
+- **Real names stay on his Mac.** Options for a public version, including ESPN's and the NCAA's terms, come once it works.
+- **Done when** it shows the latest games in the source and five players match their box scores by hand.
 
 Data: [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data/releases) (sportsdataverse.org), CC BY 4.0.
