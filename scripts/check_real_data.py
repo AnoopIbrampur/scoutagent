@@ -263,7 +263,8 @@ def main() -> None:
     count = up["arrival"].value_counts()
     print(f"   2016-2024: {count[count.index.isin(range(2016, 2025))].sum():,}   2025: {count[2025]}   2026: {count[2026]}   "
           f"players: {up['athlete_id'].nunique():,}")
-    print(f"   listed the very next season, X & (up['gap'] == 1)].shape[0]}")
+    early = up[up["arrival"].between(2016, 2020)]
+    print(f"   arriving 2016-2020: {len(early)}, of whom listed the very next season: {(early['gap'] == 1).sum()}")
     value = con.execute(f"select season, player_id::int as athlete_id, team_id::int as team_id, box_bpm from value where season < {LAST}").df()
     print(f"   with a box_bpm the season before: {100 * up.merge(value, how='left', on=['season', 'athlete_id', 'team_id'])['box_bpm'].notna().mean():.1f}%")
 
