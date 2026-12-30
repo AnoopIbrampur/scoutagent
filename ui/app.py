@@ -23,7 +23,6 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # so `scout` imports work
 
-import altair as alt  # noqa: E402  (bundled with Streamlit)
 import httpx  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
@@ -31,6 +30,7 @@ import streamlit as st  # noqa: E402
 from scout.config import API_URL  # noqa: E402
 from scout.synergy import PERCENT_KEYS, RANK_KEYS, SYNERGY_COLUMNS  # noqa: E402
 from ui import live_board  # noqa: E402
+from ui.parts import chips, percentile_chart  # noqa: E402
 
 # Short pill label -> full query. Each one shows a different thing the search understands,
 # and each was checked to return real results. The first three are always shown first, so a
@@ -52,7 +52,6 @@ EXAMPLES = {
     "D2 shooting guard who scores efficiently": "D2 shooting guard under 6'4 who scores efficiently",
 }
 FIRST_EXAMPLES = list(EXAMPLES)[:3]
-ACCENT, NEUTRAL = "#0A84FF", "#8E8E93"  # system blue / system gray (work in light and dark)
 
 st.set_page_config(page_title="ScoutAgent", page_icon="🏀", layout="wide")
 _UI = Path(__file__).parent
@@ -130,15 +129,6 @@ def dataset_name() -> str | None:
 
 
 # --------------------------------------------------------------------------- small view helpers
-def chips(items: list[tuple[str, str]], label: str | None = None) -> None:
-    """Row of status capsules. tone: accent | good | warn | bad | '' (neutral)."""
-    parts = [f"<span class='sa-label'>{html.escape(label)}</span>"] if label else []
-    for text, tone in items:
-        dot = "<span class='dot'></span>" if tone in ("good", "warn", "bad") else ""
-        parts.append(f"<span class='sa-chip {tone}'>{dot}{html.escape(text)}</span>")
-    st.markdown(f"<div class='sa-chips'>{''.join(parts)}</div>", unsafe_allow_html=True)
-
-
 def reason_rows(factors: list[str], concern: str) -> None:
     """'Why this ranking' as a grouped list: + strengths, then the main concern."""
     def row(icon: str, cls: str, text: str) -> str:
@@ -170,26 +160,6 @@ def synergy_frame(rows: list[dict[str, Any]], first_col: str = "STAT") -> pd.Dat
     df["rating"] = df["rating"].fillna("–")
     labels = {"situation": first_col} | dict(SYNERGY_COLUMNS)
     return df[list(labels)].rename(columns=labels)
-
-
-def percentile_chart(points: list[dict[str, Any]]) -> alt.LayerChart:
-    """Horizontal bars vs a dashed D1-average line. Lighter bars are context only."""
-    df = pd.DataFrame(points)
-    df["counts"] = df["weight"] > 0
-    base = alt.Chart(df).encode(
-        y=alt.Y("label:N", sort="-x", title=None,
-                axis=alt.Axis(labelLimit=240, domain=False, ticks=False, labelPadding=8)),
-        x=alt.X("percentile:Q", scale=alt.Scale(domain=[0, 100]), title=None,
-                axis=alt.Axis(values=[0, 50, 100], grid=False, domain=False, ticks=False)),
-        tooltip=[alt.Tooltip("label:N", title="Stat"), alt.Tooltip("percentile:Q", title="Percentile")],
-    )
-    bars = base.mark_bar(cornerRadiusEnd=4, height=14).encode(
-        color=alt.condition("datum.counts", alt.value(ACCENT), alt.value(NEUTRAL)),
-        opacity=alt.condition("datum.counts", alt.value(1.0), alt.value(0.45)),
-    )
-    avg = alt.Chart(pd.DataFrame({"x": [50]})).mark_rule(strokeDash=[3, 3], opacity=0.5).encode(x="x:Q")
-    return ((bars + avg).properties(height=max(160, 26 * len(df)), background="transparent")
-            .configure_view(stroke=None))
 
 
 # --------------------------------------------------------------------------- state
@@ -233,14 +203,16 @@ def pick_example() -> None:
         run_search()
 
 
-# --------------------------------------------------------------------------- live board (this Mac only)
+# --------------------------------------------------------------------------- real players (this Mac only)
+# Real players come first when a board has been built here. Everyone else, and any app that other
+# devices can open, gets the made-up demo below.
 if live_board.has_board():
     if not live_board.private():
-        st.info("The live board is hidden because other devices on your network can open this app. To see it, start the "
+        st.info("Real players are hidden because other devices on your network can open this app. To see them, start the "
                 "app with: `streamlit run ui/app.py --server.address localhost`")
-    elif st.segmented_control("View", ["Made-up demo", "Live board"], default="Made-up demo", key="view",
-                              label_visibility="collapsed") == "Live board":
-        live_board.show(chips)
+    elif st.segmented_control("View", ["Real players", "Made-up demo"], default="Real players", key="view",
+                              label_visibility="collapsed") != "Made-up demo":
+        live_board.show()
         st.stop()
 
 # --------------------------------------------------------------------------- hero
