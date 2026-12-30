@@ -46,6 +46,7 @@ def main() -> None:
     fixed = ["shipped", *BASELINES]
     print(f"\nBASELINE TO BEAT: {BASELINES[baseline]}")
     show("2016 to 2024, every fixed score", compare(t, fixed, baseline))
+    show("Does the conference adjustment help? 2016 to 2024", compare(t, ["shipped", "no_conference"], "no_conference"))
 
     by_slope = {s: score_moves(pools, moves, slope=s).loc[t.index] for s in SLOPES}
     slope, k, grid = choose_settings(by_slope, t)
@@ -57,6 +58,7 @@ def main() -> None:
     print("\n===== 2020 to 2024, refitted score from earlier years only =====")
     scores = ["refitted", *fixed]
     report(late, scores, baseline)
+    show("Refitted against shipped", compare(late, ["refitted", "shipped"], "shipped"))
     show("Resampling new teams instead of players", compare(late, scores, baseline, clusters=late["arrival"] * 100_000 + late["to_team"]))
     show("2020 only", compare(t[t["arrival"] == 2020], scores, baseline))
     show("2021 to 2024", compare(t[t["arrival"] > 2020], scores, baseline))
