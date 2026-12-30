@@ -19,8 +19,10 @@ def con(tmp_path_factory):
     lg.play(1, 2018, 3, minutes=19)              # 190 minutes: too few to be in the pool
     lg.play(2, 2018, 3, label="PG")
     lg.play(3, 2018, 3, label="F-C")
-    lg.play(4, 2018, 3, label="C")
-    lg.bio[4]["position_abbreviation"] = "ATH"   # no use in the bio file, but the box score says C
+    lg.play(4, 2018, 3, label="ATH")
+    lg.bio[4]["position_abbreviation"] = "C"     # no use in the box score, but the bio file says C
+    lg.play(8, 2018, 3, label="C")
+    lg.bio[8]["position_abbreviation"] = "G"     # they disagree: the box score wins
     lg.play(5, 2018, 3, label="NA")              # no usable label anywhere
     lg.play(6, 2018, 3)
     lg.play(7, 2018, 99)                         # not a D1 team
@@ -39,14 +41,14 @@ def pool(con):
 def test_one_valid_row_per_player_season_and_team(pool) -> None:
     assert list(pool.columns[:len(PLAYER_COLUMNS)]) == list(PLAYER_COLUMNS)
     assert pool["player_id"].is_unique and pool.loc[2, "player_id"] == "2-2018-3"
-    assert len(pool) == 8 * 8 + 4 and set(pool["division"]) == {"D1"}
+    assert len(pool) == 8 * 8 + 5 and set(pool["division"]) == {"D1"}
     assert not {1, 5, 7} & set(pool.index)  # too few minutes, no position, not D1
     assert pool.loc[2, "games"] == GAMES and pool.loc[2, "minutes_pg"] == 25
 
 
 def test_positions_follow_the_written_rule(pool) -> None:
     assert pool.loc[2, "position"] in ("PG", "SG") and pool.loc[3, "position"] in ("PF", "SF")
-    assert pool.loc[4, "position"] == "C"
+    assert pool.loc[4, "position"] == "C" and pool.loc[8, "position"] == "C"
     pg, sg = (pool[pool["position"] == p]["assists_pg"] for p in ("PG", "SG"))
     pf, sf = (pool[pool["position"] == p]["rebounds_pg"] for p in ("PF", "SF"))
     assert pg.min() >= sg.max() and pf.min() >= sf.max()

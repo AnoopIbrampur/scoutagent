@@ -144,6 +144,9 @@ def season_pool(con: duckdb.DuckDBPyConnection, season: int, open_locked: bool =
         No free throws: FT% is the position average, so he is neither rewarded nor punished.
       * Guards in the top half for assists per 40 are PG, the rest SG. Forwards in the top half for
         rebounds per 40 are PF, the rest SF. Players with no usable label are left out.
+      * The box score label comes first because it changes from season to season. The bio file has
+        nearly the same label and height for a player in every season, so it looks like one later
+        snapshot. It fills in missing labels, and it is the only source of height.
     """
     if season >= LOCKED_SEASON and not open_locked:
         raise ProtectedSeasonError(f"season {season} player stats are locked until the final test")
@@ -164,7 +167,7 @@ def season_pool(con: duckdb.DuckDBPyConnection, season: int, open_locked: bool =
         left join core c on c.season = $season and c.athlete_id = p.athlete_id
         order by p.athlete_id, p.team_id""", {"season": season, "floor": MIN_MINUTES}).df()
 
-    group = df["bio_label"].map(POSITION_GROUP).fillna(df["box_label"].map(POSITION_GROUP))
+    group = df["box_label"].map(POSITION_GROUP).fillna(df["bio_label"].map(POSITION_GROUP))
     df, group = df[group.notna()].reset_index(drop=True), group[group.notna()].reset_index(drop=True)
     top_half = {"G": (df["ast"] / df["minutes"], "PG", "SG"), "F": (df["reb"] / df["minutes"], "PF", "SF")}
     position = group.copy()

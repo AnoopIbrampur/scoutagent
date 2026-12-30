@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from scout import transfers
-from scout.sportsdataverse import ProtectedSeasonError, team_percentiles
+from scout.sportsdataverse import ProtectedSeasonError, season_pool, team_percentiles
 from scout.transfers import add_scores, build_moves, find_moves, first_seasons, load_listings
 from tests.league import BOX_STATS, GAMES, NON_D1, League
 
@@ -17,7 +17,8 @@ SEASONS = range(2018, 2024)
 def planted() -> League:
     """Each player is one case. Team 1 is the weakest and 8 the strongest."""
     lg = League(SEASONS)
-    lg.play(101, 2018, 2), lg.play(101, 2019, 6)                          # an ordinary move up
+    lg.play(101, 2018, 2, label="ATH"), lg.play(101, 2019, 6)             # an ordinary move up,
+    lg.bio[101]["position_abbreviation"] = "G"                            # with a position only in the bio file
     lg.play(102, 2018, 2), lg.play(102, 2020, 7)                          # sat out a year, listed nowhere
     lg.play(103, 2020, 3), lg.play(103, 2021, 8, minutes=None)            # joined and never played
     lg.play(104, 2021, 3), lg.play(104, 2022, 7, minutes=None, games=range(2))  # listed only in games with no box score
@@ -35,6 +36,8 @@ def planted() -> League:
     lg.play(115, 2018, 1, minutes=19), lg.play(115, 2019, 8)              # 190 minutes: too few
     lg.play(116, 2018, 1), lg.play(116, 2019, NON_D1), lg.play(116, 2020, 8)  # somewhere else in between
     lg.play(117, 2018, 1), lg.play(117, 2019, 8, games=range(2))          # few games, but on no other team: kept
+    lg.play(118, 2018, 3), lg.play(118, 2019, 8, minutes=None)            # sat out while listed, then left,
+    lg.play(118, 2020, 8, minutes=None, games=range(1)), lg.play(118, 2020, 5)  # with a stray listing at the old school
     return lg
 
 
@@ -55,7 +58,7 @@ def after(con, moves):
 
 # --------------------------------------------------------------------------- who moved up
 def test_finds_exactly_the_planted_moves(moves) -> None:
-    assert sorted(moves.index) == [101, 102, 103, 104, 105, 106, 107, 108, 109, 117]
+    assert sorted(moves.index) == [101, 102, 103, 104, 105, 106, 107, 108, 109, 117, 118]
     assert moves["player_id"].is_unique
 
 
@@ -106,10 +109,12 @@ def before_move(con, arrival: int) -> pd.DataFrame:
 def test_nothing_from_after_the_move_reaches_the_inputs(tmp_path, arrival) -> None:
     lg = planted()
     files = lg.files()
-    real = before_move(lg.connect(tmp_path / "real", files), arrival)
-    changed = before_move(lg.connect(tmp_path / "changed", scramble_from(files, arrival)), arrival)
+    before, after = lg.connect(tmp_path / "real", files), lg.connect(tmp_path / "changed", scramble_from(files, arrival))
+    real = before_move(before, arrival)
     assert len(real) and real["translation_score"].notna().all()
-    pd.testing.assert_frame_equal(real, changed)
+    pd.testing.assert_frame_equal(real, before_move(after, arrival))
+    # Every stat, position and height of everyone he was compared with, not only his own score.
+    pd.testing.assert_frame_equal(season_pool(before, arrival - 1), season_pool(after, arrival - 1))
 
 
 def test_the_leak_check_notices_a_leak(tmp_path, monkeypatch) -> None:
@@ -138,7 +143,7 @@ def test_joined_and_never_played_is_kept_as_zero(after) -> None:
 def test_listed_only_without_a_box_score_is_unknown_and_counted(after) -> None:
     assert after.loc[104, "status"] == "no box score" and np.isnan(after.loc[104, "minutes_share"])
     assert after["status"].value_counts().to_dict() == {
-        "played": 6, "never played": 2, "no box score": 1, "sat out, not seen again": 1}
+        "played": 6, "never played": 2, "no box score": 1, "sat out, then left": 2}
 
 
 def test_games_without_a_box_score_do_not_count_against_anyone(tmp_path) -> None:
@@ -153,7 +158,8 @@ def test_a_sit_out_season_is_skipped_for_arrivals_through_2020(after) -> None:
     m = after.loc[105]
     assert (m["status"], m["sat_out"], m["outcome_season"]) == ("played", True, 2020)
     assert m["minutes_share"] == pytest.approx(20 / 40)
-    assert after.loc[106, "status"] == "sat out, not seen again" and np.isnan(after.loc[106, "minutes_share"])
+    for left in (106, 118):
+        assert after.loc[left, "status"] == "sat out, then left" and np.isnan(after.loc[left, "minutes_share"])
     # He had already been away a year, so an empty season is a real zero.
     assert (after.loc[107, "status"], after.loc[107, "sat_out"], after.loc[107, "minutes_share"]) == ("never played", False, 0)
 

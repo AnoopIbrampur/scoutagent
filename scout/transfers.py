@@ -18,7 +18,7 @@ Definitions
                unknown, not 0.
   Sitting out  Until December 2020 many transfers had to sit out a year. If a player arriving by 2020,
                and listed the very next season, has no minutes all season, his following season at that
-               school is used; if he isn't there, he is unknown. This also excuses eligible players
+               school is used; if that isn't his only team then, he is unknown. This also excuses eligible players
                who never got in a game. It doesn't apply after a gap, which already includes a year away.
 """
 
@@ -132,7 +132,7 @@ def add_scores(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame) -> pd.DataFr
 def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_locked: bool = False) -> pd.DataFrame:
     """OUTCOMES. Adds outcome_season, status, sat_out, minutes_share and minutes_pg to each move.
 
-    status is "played", "never played" (a real 0), "no box score" or "sat out, not seen again"
+    status is "played", "never played" (a real 0), "no box score" or "sat out, then left"
     (both unknown: blank minutes, to be left out and counted).
     """
     if len(moves) and moves["arrival"].max() >= LOCKED_SEASON and not open_locked:
@@ -155,6 +155,10 @@ def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_lock
         group by 1, 2, 3, 4""").df()
     con.unregister("wanted")
     seasons = {(r.athlete_id, r.to_team, r.season): r for r in seen.itertuples()}
+    # The two-team rule applies to the season after a sit-out too.
+    kept = drop_stray_listings(load_listings(con))
+    kept = kept[kept["athlete_id"].isin(moves["athlete_id"]) & (kept["season"] <= LAST_SIT_OUT_ARRIVAL + 1)]
+    teams = kept.groupby(["athlete_id", "season"])["team_id"].agg(set).to_dict()
 
     def outcome(m) -> tuple:
         first = seasons[m.athlete_id, m.to_team, m.arrival]
@@ -162,9 +166,9 @@ def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_lock
             return m.arrival, "no box score", False, np.nan, np.nan
         used, sat_out = first, False
         if first.minutes == 0 and m.gap == 1 and m.arrival <= LAST_SIT_OUT_ARRIVAL:
-            used, sat_out = seasons.get((m.athlete_id, m.to_team, m.arrival + 1)), True
-            if used is None:
-                return m.arrival, "sat out, not seen again", True, np.nan, np.nan
+            if teams.get((m.athlete_id, m.arrival + 1)) != {m.to_team}:
+                return m.arrival, "sat out, then left", True, np.nan, np.nan
+            used, sat_out = seasons[m.athlete_id, m.to_team, m.arrival + 1], True
             if used.games_listed == 0:
                 return m.arrival + 1, "no box score", True, np.nan, np.nan
         share = used.minutes / (40 * used.team_games)
