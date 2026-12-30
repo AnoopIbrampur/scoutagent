@@ -168,18 +168,24 @@ SCOUT_MODE=api .venv/bin/streamlit run ui/app.py     # UI talks to the API inste
 
 Both paths call the same code in `scout/service.py`, so they return the same results.
 
-### The private live board
+### Real players, on your own computer
 
-The local app can also show this season's real D1 players. It isn't on the web page: it needs data that never enters this repo, and the app hides it unless it only answers to your own computer.
+Once a board has been built, the local app opens on this season's real D1 players, and the made-up demo becomes the second tab. None of this is on the web page: it needs data that never enters this repo, and the app hides it unless it only answers to your own computer.
 
 ```bash
-.venv/bin/python -m scripts.refresh_live_board                    # checks the source at most once a day
-.venv/bin/streamlit run ui/app.py --server.address localhost      # then pick "Live board"
+.venv/bin/streamlit run ui/app.py --server.address localhost
 ```
 
-It opens on top-quarter scores in the weaker half of D1, sorted by points per game, because the score [did not beat points per game](docs/REAL_RESULTS.md) in the locked test. If a download fails or the new files look broken, the last good board stays. The rules are in `scout/live.py`.
+- **Search in plain English**, such as "6'5 wing from a smaller conference who shoots 38% from three". Fixed rules read it (`scout/live_search.py`), nothing is sent anywhere, and the page lists any words it couldn't use.
+- **Player pages** show his season, how he compares with other D1 guards, forwards or centers, his last five games against the ones before, and every game he has played.
+- **Latest games** lists the best nights from the last day, three days or week with games.
+- **Watchlist and compare**: save players with notes, or tick two or three to see them side by side. Notes stay in one ignored file on your computer.
 
-The refresh needs this project's private frozen scores for the [2027 live check](docs/LIVE_CHECK_2027.md), so it won't run from a fresh clone. That keeps 2027 data closed until the check is safely frozen.
+Results are sorted by points per game unless the search asks for a skill. The ScoutAgent score is shown last on each player, because it [did not beat points per game](docs/REAL_RESULTS.md) in the locked test. There are no sign, watch or pass calls on real people.
+
+"Get the latest games" checks the source at most once a day, and finished games usually show up a day later. `python -m scripts.refresh_live_board` does the same from a terminal. If a download fails or the new files look broken, the last good board stays. The rules are in `scout/live.py`.
+
+A refresh needs this project's private frozen scores for the [2027 live check](docs/LIVE_CHECK_2027.md), so it won't run from a fresh clone. That keeps 2027 data closed until the check is safely frozen.
 
 ### With or without an API key
 
