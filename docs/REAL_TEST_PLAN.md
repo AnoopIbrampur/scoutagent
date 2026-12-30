@@ -135,6 +135,14 @@ The code will refuse to compute an outcome for a locked arrival without an expli
 
 ## Added after approval
 
+**2026-12-30, details the plan left open.** Settled before any outcome was computed:
+- **Breakdowns** by position, jump and minutes can't rank players inside each group, because 63 centers over 27 groups is about 2 each. Players are ranked inside their group among everyone, and those ranks are then correlated within each part.
+- **Resampling by new team** means one school in one season.
+- **Sit-out rule off** means a blank first season counts as 0.
+- **Position swaps** relabel the whole comparison pool, then score everyone again with the same weights.
+- **2016 to 2019** has no refitted score to report, because every year needs earlier years to fit on. The refitted score is shown for 2020 alone and for 2021 to 2024.
+- **A group where everyone is tied** has nothing to rank, so it is skipped.
+
 **2026-12-30, a later step: a live board for the current season.** Asked for by Anoop with his approval. It is built after Phase 3 and before the public page. It changes nothing above, including the locked run.
 
 - **Freeze first.** The 2027 live check must be finished: players scored from their 2026 stats, with the file's hash and the scoring rule committed. Only then are 2027 files unblocked, and only for this board. No weight changes using 2027 data until that check has been scored.
