@@ -1,0 +1,64 @@
+{
+ "baseline": "points_pg",
+ "slope": 0.3,
+ "k": 0.0,
+ "weights": {
+  "PG": {
+   "ast_to": 0.174676,
+   "ast_per40": 0.059277,
+   "ts_pct": 0.027632,
+   "three_pct_adj": 0.0,
+   "pts_per40": 0.605825,
+   "stl_per40": 0.073376,
+   "ft_pct": 0.059215
+  },
+  "SG": {
+   "ts_pct": 0.025348,
+   "three_pct_adj": 0.0,
+   "pts_per40": 0.429489,
+   "ast_per40": 0.04501,
+   "ast_to": 0.339444,
+   "stl_per40": 0.078398,
+   "ft_pct": 0.08231
+  },
+  "SF": {
+   "ts_pct": 0.0,
+   "pts_per40": 0.134739,
+   "three_pct_adj": 0.0,
+   "reb_per40": 0.081262,
+   "stl_per40": 0.059893,
+   "ast_to": 0.327771,
+   "blk_per40": 0.110903,
+   "ft_pct": 0.285431
+  },
+  "PF": {
+   "ts_pct": 0.0,
+   "reb_per40": 0.091367,
+   "pts_per40": 0.420673,
+   "blk_per40": 0.066395,
+   "three_pct_adj": 0.008349,
+   "stl_per40": 0.138575,
+   "ast_to": 0.274641
+  },
+  "C": {
+   "ts_pct": 0.084694,
+   "reb_per40": 0.238459,
+   "blk_per40": 0.046167,
+   "pts_per40": 0.0,
+   "ft_pct": 0.027204,
+   "ast_to": 0.603476
+  }
+ },
+ "choices_sha256": "e0d95d1f17aec68f1aea0409d8d1367ae66aaa30e6b0d26ebd3ae45be9ef6db3",
+ "hashes": {
+  "scout/config.py": "a1f60f8743b1da8e7839bfd6c2452999c12895a6d76752ca8309d13c08eb2b2b",
+  "scout/scoring.py": "6de50567597fa1f2f5126dc6e0f06b2537295284118acd2ec581b1e759e2d6a8",
+  "scout/data_sources.py": "dfbbce51fa99b81efd32c474da60e9cbcc06f3dbed4875dd30a4df7e38f28e3a",
+  "scout/sportsdataverse.py": "5d68903f97beca7addb8d4f1d281cc4230ff98c11a5ac27e9cd6ba34b5c4d956",
+  "scout/transfers.py": "76c1343a80872bc1973bd8496fc4047a71885d4fe9ab4f9d95d69c7c9bb739ba",
+  "scout/move_up_test.py": "03e6bff289425e179f1f209d47a7e3e466c652bb5890fcb9f85ad8d50327fddf",
+  "scripts/locked_test.py": "0abe7062ee78c17e49e15e0b31e7fac2170a6e90bd95b43819d52e4fac37e2d9",
+  "docs/real_data_manifest.csv": "46a338b7125a474599c92b59f99fce7295089f3f54270931bcd823be83a76ebd",
+  "list of moves": "f640e1bbc0ac2adb7c6bd7d62cd9f26af86fcbea4cdb45ac4f1e3d6d2fad8390"
+ }
+}

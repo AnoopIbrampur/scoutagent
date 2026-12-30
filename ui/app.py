@@ -30,6 +30,7 @@ import streamlit as st  # noqa: E402
 
 from scout.config import API_URL  # noqa: E402
 from scout.synergy import PERCENT_KEYS, RANK_KEYS, SYNERGY_COLUMNS  # noqa: E402
+from ui import live_board  # noqa: E402
 
 # Short pill label -> full query. Each one shows a different thing the search understands,
 # and each was checked to return real results. The first three are always shown first, so a
@@ -232,12 +233,22 @@ def pick_example() -> None:
         run_search()
 
 
+# --------------------------------------------------------------------------- live board (this Mac only)
+if live_board.has_board():
+    if not live_board.private():
+        st.info("The live board is hidden because other devices on your network can open this app. To see it, start the "
+                "app with: `streamlit run ui/app.py --server.address localhost`")
+    elif st.segmented_control("View", ["Made-up demo", "Live board"], default="Made-up demo", key="view",
+                              label_visibility="collapsed") == "Live board":
+        live_board.show(chips)
+        st.stop()
+
 # --------------------------------------------------------------------------- hero
 st.markdown(
     "<p class='sa-overline'>ScoutAgent</p>"
     "<h1 class='sa-display'>Find the players attention missed.</h1>"
-    "<p class='sa-lede'>Built for player representation. Describe who you need, and ScoutAgent finds "
-    "small-school players whose production should translate to D1, says whether to sign them, and shows "
+    "<p class='sa-lede'>Built for player representation. Describe who you need, and ScoutAgent ranks "
+    "small-school players by how their stats might translate to D1, makes a sign, watch or pass call, and shows "
     "where they'd fit.</p>",
     unsafe_allow_html=True,
 )
@@ -310,7 +321,7 @@ with left:
             "Level": st.column_config.TextColumn(width=66),
             "Ht": st.column_config.TextColumn(width=50),
             "Translation": st.column_config.NumberColumn("Transl.", format="%.1f", width=62,
-                                                         help="Translation: would his production hold up at D1? 0–100"),
+                                                         help="Translation: his adjusted stats against D1 players at his position, 0–100"),
             "Underrated": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f", width=118,
                                                           help="Translation minus attention, rescaled 0–100"),
         },
@@ -344,7 +355,7 @@ with right:
             tone = {"Sign": "good", "Watch": "", "Pass": "warn"}[ag["call"]]
             chips([(f"Call: {ag['call']}", tone), (ag["call_reason"], "")])
         m = st.columns(4)
-        m[0].metric("Translation", f"{s['translation_score']:.1f}", help="Would his production hold up at D1? 0–100")
+        m[0].metric("Translation", f"{s['translation_score']:.1f}", help="His adjusted stats against D1 players at his position, 0–100")
         m[1].metric("Underrated", fmt_score(s["underrated_score"]),
                     help=("No attention data for this player" if s["underrated_score"] is None else
                           f"Translation {s['translation_score']:.1f} − Attention {s['attention_score']:.1f}, rescaled 0–100. "

@@ -38,12 +38,14 @@ def representation_call(translation: float, underrated: float | None) -> tuple[s
     """('Sign' | 'Watch' | 'Pass', one-line reason). Unknown Underrated doesn't block 'Sign'."""
     sign, watch = REPRESENTATION_RULES["sign"], REPRESENTATION_RULES["watch"]
     if translation >= sign["min_translation"] and (underrated is None or underrated >= sign["min_underrated"]):
-        why = "projects as a D1 contributor"
-        why += " and the market hasn't priced him in" if underrated is not None else ""
+        why = "scores well above the D1 average at his position"
+        why += ", and the market hasn't priced him in" if underrated is not None else ""
         return "Sign", why[0].upper() + why[1:] + "."
+    if translation >= sign["min_translation"]:
+        return "Watch", "Scores well above the D1 average at his position, but he isn't clearly underrated."
     if translation >= watch["min_translation"]:
-        return "Watch", "D1-viable but not a lock; track him against his best opponents."
-    return "Pass", "Doesn't project to a D1 rotation role yet."
+        return "Watch", "Scores above the D1 average at his position; track him against his best opponents."
+    return "Pass", "Doesn't score clearly above the D1 average yet."
 
 
 # --------------------------------------------------------------------------- best-fit destinations

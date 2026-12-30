@@ -8,7 +8,7 @@ import pytest
 
 from scout import transfers
 from scout.sportsdataverse import ProtectedSeasonError, season_pool, team_percentiles
-from scout.transfers import add_scores, build_moves, find_moves, first_seasons, load_listings
+from scout.transfers import add_scores, build_moves, find_moves, first_seasons, load_listings, strength_groups
 from tests.league import BOX_STATS, GAMES, NON_D1, League
 
 SEASONS = range(2018, 2024)
@@ -79,6 +79,13 @@ def test_two_teams_in_one_season(con, moves) -> None:
 def test_table_has_no_outcomes(con, moves) -> None:
     cols = set(add_scores(con, moves.reset_index(drop=True)).columns)
     assert cols == set(transfers.MOVE_COLUMNS) | {"position", "conference_strength", "translation_score"}
+
+
+def test_strength_groups_are_thirds_within_a_season_and_keep_teammates_together() -> None:
+    m = pd.DataFrame({"arrival": [2020] * 9 + [2021] * 3, "to_pct": [30, 40, 50, 60, 60, 60, 60, 80, 90, 95, 96, 97]})
+    g = strength_groups(m)
+    assert g[m["to_pct"] == 60].nunique() == 1
+    assert g.tolist()[:3] == [1, 1, 1] and g.tolist()[7:] == [3, 3, 1, 2, 3]
 
 
 # --------------------------------------------------------------------------- nothing leaks back
@@ -164,13 +171,21 @@ def test_a_sit_out_season_is_skipped_for_arrivals_through_2020(after) -> None:
     assert (after.loc[107, "status"], after.loc[107, "sat_out"], after.loc[107, "minutes_share"]) == ("never played", False, 0)
 
 
+def test_sit_out_rule_can_be_switched_off(con, moves) -> None:
+    off = first_seasons(con, moves, sit_out_rule=False)
+    assert (off.loc[[105, 106, 118], "status"] == "never played").all() and (off.loc[[105, 106, 118], "minutes_share"] == 0).all()
+    assert not off["sat_out"].any()
+
+
 def test_the_locked_season_stays_closed(tmp_path) -> None:
-    lg = League(range(2024, 2027))
-    lg.play(201, 2025, 2), lg.play(201, 2026, 7), lg.play(202, 2024, 2), lg.play(202, 2025, 7)
+    lg = League(range(2023, 2027))
+    for i, arrival in enumerate((2024, 2025, 2026)):
+        lg.play(201 + i, arrival - 1, 2), lg.play(201 + i, arrival, 7)
     con = lg.connect(tmp_path)
     moves = build_moves(con)[0]
-    assert sorted(moves["arrival"]) == [2025, 2026] and load_listings(con).query("season == 2026")["minutes"].isna().all()
-    with pytest.raises(ProtectedSeasonError, match="locked"):
-        first_seasons(con, moves)
-    assert first_seasons(con, moves[moves["arrival"] < 2026])["minutes_share"].tolist() == [pytest.approx(25 / 40)]
+    assert sorted(moves["arrival"]) == [2024, 2025, 2026] and load_listings(con).query("season == 2026")["minutes"].isna().all()
+    for locked in (moves, moves[moves["arrival"] == 2025], moves[moves["arrival"] == 2026]):
+        with pytest.raises(ProtectedSeasonError, match="locked"):
+            first_seasons(con, locked)
+    assert first_seasons(con, moves[moves["arrival"] == 2024])["minutes_share"].tolist() == [pytest.approx(25 / 40)]
     assert first_seasons(con, moves, open_locked=True)["minutes_share"].notna().all()

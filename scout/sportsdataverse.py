@@ -1,9 +1,12 @@
 """Real D1 player seasons from SportsDataverse, in the shape the scoring code expects.
 
 Two seasons are protected:
-  * 2027 is being played now and is saved for a live check. Nothing here will download or open it.
-  * 2026 is the locked test. Its player stats are the outcomes of players who arrived that year,
-    so season_pool refuses it unless the caller passes open_locked=True.
+  * 2027 is being played now and is saved for a live check. Nothing here will download or open it
+    (scout.live may, for a private board, now that the check is frozen).
+  * 2026 is half of the locked test. Its player stats are the outcomes of players who arrived that
+    year, so season_pool refuses it unless the caller passes open_locked=True. The other half is
+    2025 arrivals: season_pool allows 2025, because those stats are the inputs for 2026 arrivals,
+    but scout.transfers.first_seasons refuses to compute what 2025 arrivals did.
 
 Files live in data/real/ (gitignored, they name real people). docs/real_data_manifest.csv records
 each file's size, SHA-256 and download date, because the source replaces its files over time.
@@ -131,8 +134,9 @@ def conference_strength(con: duckdb.DuckDBPyConnection, season: int) -> pd.Serie
     return avg.set_index("conference_id")["em"].rank(pct=True)
 
 
-def season_pool(con: duckdb.DuckDBPyConnection, season: int, open_locked: bool = False) -> pd.DataFrame:
-    """Every D1 player with MIN_MINUTES+ for one team that season: PLAYER_COLUMNS, plus source ids.
+def season_pool(con: duckdb.DuckDBPyConnection, season: int, open_locked: bool = False,
+                min_minutes: float = MIN_MINUTES) -> pd.DataFrame:
+    """Every D1 player with min_minutes+ for one team that season: PLAYER_COLUMNS, plus source ids.
 
     Score the whole result in one score_players call, so each player is compared with that
     season's real D1 players. Choices worth knowing:
@@ -153,7 +157,7 @@ def season_pool(con: duckdb.DuckDBPyConnection, season: int, open_locked: bool =
     df = con.execute("""
         with played as (
             select athlete_id, team_id, min(athlete_display_name) as name, max(team_display_name) as school,
-                   mode(athlete_position_abbreviation) as box_label, count(*) as games, sum(minutes) as minutes,
+                   mode(athlete_position_abbreviation order by athlete_position_abbreviation) as box_label, count(*) as games, sum(minutes) as minutes,
                    sum(points) as pts, sum(rebounds) as reb, sum(assists) as ast, sum(steals) as stl,
                    sum(blocks) as blk, sum(turnovers) as tov,
                    sum(field_goals_made) as fgm, sum(field_goals_attempted) as fga,
@@ -165,7 +169,7 @@ def season_pool(con: duckdb.DuckDBPyConnection, season: int, open_locked: bool =
         from played p
         join grp g on g.season = $season and g.team_id::int = p.team_id and g.subdivision_id = 'mbb:d1'
         left join core c on c.season = $season and c.athlete_id = p.athlete_id
-        order by p.athlete_id, p.team_id""", {"season": season, "floor": MIN_MINUTES}).df()
+        order by p.athlete_id, p.team_id""", {"season": season, "floor": min_minutes}).df()
 
     group = df["box_label"].map(POSITION_GROUP).fillna(df["bio_label"].map(POSITION_GROUP))
     df, group = df[group.notna()].reset_index(drop=True), group[group.notna()].reset_index(drop=True)

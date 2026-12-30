@@ -8,6 +8,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from scout import live
 from scout.sportsdataverse import VIEWS, connect, file_name
 
 TEAMS = range(1, 9)      # team 1 is the weakest, 8 the strongest: each step is 12.5 percentile points
@@ -63,12 +64,27 @@ class League:
         return {
             "box": box, "roster": roster,
             "core": pd.DataFrame([{"season": s, "athlete_id": a, **b} for s in self.seasons for a, b in self.bio.items()]),
-            "value": pd.DataFrame({"season": list(self.seasons), "player_id": "1", "team_id": "1", "min": 1.0, "box_bpm": 0.0}),
+            "value": self.values(box),
             "rating": pd.concat([teams.assign(adj_em=n * 3.0, rank=9 - n, games=GAMES),
                                  pd.DataFrame({"season": list(self.seasons), "team_id": str(NON_D1), "adj_em": 99.0, "rank": 1, "games": 1})]),
             "grp": teams.assign(team_name="Team " + teams["team_id"], subdivision_id="mbb:d1",
                                 conference_id="mbb:conf" + ((n + 1) // 2).astype(str)),
         }
+
+    @staticmethod
+    def values(box: pd.DataFrame) -> pd.DataFrame:
+        """A made-up box_bpm for everyone listed."""
+        v = box[["season", "athlete_id", "team_id"]].drop_duplicates()
+        return pd.DataFrame({"season": v["season"], "player_id": v["athlete_id"].astype(str), "team_id": v["team_id"].astype(str),
+                             "min": 1.0, "box_bpm": np.random.default_rng(5).normal(0, 3, len(v))})
+
+    def add_movers(self, arrivals: range, each: int = 24) -> None:
+        """A crowd of players who move up each season, from teams 1-3 to teams 5-8, and play a random amount."""
+        for a in arrivals:
+            for i in range(each):
+                athlete = a * 100 + i
+                self.play(athlete, a - 1, 1 + i % 3, minutes=float(self.rng.integers(21, 36)))
+                self.play(athlete, a, 5 + i % 4, minutes=[None, *range(3, 37)][self.rng.integers(0, 35)])
 
     def connect(self, folder: Path, files: dict[str, pd.DataFrame] | None = None) -> duckdb.DuckDBPyConnection:
         """Write one parquet file per type and season, then open them the way the real ones are opened."""
@@ -80,3 +96,15 @@ class League:
                 out.register("part", part)
                 out.execute(f"copy part to '{folder / file_name(VIEWS[view], s)}' (format parquet)")
         return connect(folder, self.seasons)
+
+
+def write_live(folder: Path, league: League) -> None:
+    """The five files the live board reads, for a made-up 2027. The shared writer refuses that season."""
+    folder.mkdir(parents=True, exist_ok=True)
+    tables = league.files()
+    box = tables["box"] = tables["box"].assign(game_date=tables["box"]["game_date"].dt.date)  # a plain date, as in the source
+    tables["listing"] = box[["athlete_id", "team_id"]].drop_duplicates().assign(experience_display_value="Junior")
+    con = duckdb.connect()
+    for view, (_, name) in live.FILES.items():
+        con.register("part", tables[view])
+        con.execute(f"copy part to '{folder / name}' (format parquet)")

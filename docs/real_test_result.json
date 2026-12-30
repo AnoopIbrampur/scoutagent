@@ -1,0 +1,537 @@
+{
+ "verdict": "did not beat points per game: difference +0.002, 95% interval -0.044 to +0.053",
+ "arrivals": 860,
+ "status": {
+  "played": 807,
+  "never played": 53
+ },
+ "left_out": {},
+ "Main measure (edge = difference from the baseline)": [
+  {
+   "score": "refitted",
+   "players": 860,
+   "measure": 0.3178015439,
+   "low": 0.2528339371,
+   "high": 0.3783192333,
+   "edge": 0.0022936827,
+   "edge_low": -0.0439479698,
+   "edge_high": 0.0533778413
+  },
+  {
+   "score": "shipped",
+   "players": 860,
+   "measure": 0.2351605221,
+   "low": 0.1711057064,
+   "high": 0.2992846346,
+   "edge": -0.0803473391,
+   "edge_low": -0.1512713109,
+   "edge_high": -0.0082070748
+  },
+  {
+   "score": "pre_minutes_share",
+   "players": 860,
+   "measure": 0.3169554252,
+   "low": 0.2516424991,
+   "high": 0.3750387766,
+   "edge": 0.001447564,
+   "edge_low": -0.0577329852,
+   "edge_high": 0.056572243
+  },
+  {
+   "score": "points_pg",
+   "players": 860,
+   "measure": 0.3155078612,
+   "low": 0.2513111823,
+   "high": 0.372120261,
+   "edge": null,
+   "edge_low": null,
+   "edge_high": null
+  },
+  {
+   "score": "box_bpm",
+   "players": 860,
+   "measure": 0.0424442361,
+   "low": -0.0223271755,
+   "high": 0.1083618532,
+   "edge": -0.273063625,
+   "edge_low": -0.3636701412,
+   "edge_high": -0.1817173782
+  },
+  {
+   "score": "no_conference",
+   "players": 860,
+   "measure": 0.211213908,
+   "low": 0.1441204367,
+   "high": 0.2749890323,
+   "edge": -0.1042939531,
+   "edge_low": -0.175584579,
+   "edge_high": -0.0359832494
+  }
+ ],
+ "Rotation players in the top quarter": [
+  {
+   "score": "all moves up",
+   "rate": 0.5755813953,
+   "low": 0.5409836066,
+   "high": 0.6087532607,
+   "edge": null,
+   "edge_low": null,
+   "edge_high": null
+  },
+  {
+   "score": "refitted",
+   "rate": 0.7373271889,
+   "low": 0.6790655003,
+   "high": 0.797235023,
+   "edge": -0.0138248848,
+   "edge_low": -0.0611907452,
+   "edge_high": 0.0555593607
+  },
+  {
+   "score": "shipped",
+   "rate": 0.6543778802,
+   "low": 0.587962963,
+   "high": 0.7168949772,
+   "edge": -0.0967741935,
+   "edge_low": -0.162790873,
+   "edge_high": -0.0197945571
+  },
+  {
+   "score": "pre_minutes_share",
+   "rate": 0.7695852535,
+   "low": 0.7050691244,
+   "high": 0.8294930876,
+   "edge": 0.0184331797,
+   "edge_low": -0.0394642185,
+   "edge_high": 0.0894401021
+  },
+  {
+   "score": "points_pg",
+   "rate": 0.7511520737,
+   "low": 0.6832271618,
+   "high": 0.801843318,
+   "edge": null,
+   "edge_low": null,
+   "edge_high": null
+  },
+  {
+   "score": "box_bpm",
+   "rate": 0.5668202765,
+   "low": 0.5023036214,
+   "high": 0.6351553743,
+   "edge": -0.1843317972,
+   "edge_low": -0.2550630969,
+   "edge_high": -0.091406167
+  },
+  {
+   "score": "no_conference",
+   "rate": 0.6405529954,
+   "low": 0.5714122635,
+   "high": 0.7018348624,
+   "edge": -0.1105990783,
+   "edge_low": -0.1773691654,
+   "edge_high": -0.0381501859
+  }
+ ],
+ "Second question: what is left once pre-move minutes are known": [
+  {
+   "score": "refitted",
+   "players": 860,
+   "measure": 0.2161962998,
+   "low": 0.1447301886,
+   "high": 0.2824499338
+  },
+  {
+   "score": "shipped",
+   "players": 860,
+   "measure": 0.1667385529,
+   "low": 0.1013604648,
+   "high": 0.2319240339
+  },
+  {
+   "score": "points_pg",
+   "players": 860,
+   "measure": 0.146519611,
+   "low": 0.074764301,
+   "high": 0.21615777
+  },
+  {
+   "score": "box_bpm",
+   "players": 860,
+   "measure": 0.0709861831,
+   "low": 0.0052034239,
+   "high": 0.1390728131
+  },
+  {
+   "score": "no_conference",
+   "players": 860,
+   "measure": 0.1312544012,
+   "low": 0.0633304446,
+   "high": 0.1978270738
+  }
+ ],
+ "Where it works, by position": [
+  {
+   "part": "C",
+   "players": 46,
+   "refitted": 0.4745610609,
+   "shipped": 0.6659612167,
+   "pre_minutes_share": 0.3461719239,
+   "points_pg": 0.4021637627,
+   "box_bpm": 0.4207083772,
+   "no_conference": 0.6009809579
+  },
+  {
+   "part": "PF",
+   "players": 176,
+   "refitted": 0.4014208504,
+   "shipped": 0.2063417653,
+   "pre_minutes_share": 0.3824914969,
+   "points_pg": 0.3207370931,
+   "box_bpm": 0.1509285186,
+   "no_conference": 0.1260159049
+  },
+  {
+   "part": "PG",
+   "players": 296,
+   "refitted": 0.2254269928,
+   "shipped": 0.2856803364,
+   "pre_minutes_share": 0.201142197,
+   "points_pg": 0.2039173061,
+   "box_bpm": 0.2474046138,
+   "no_conference": 0.285380217
+  },
+  {
+   "part": "SF",
+   "players": 102,
+   "refitted": 0.4679570097,
+   "shipped": 0.3790445538,
+   "pre_minutes_share": 0.3393589676,
+   "points_pg": 0.3353567923,
+   "box_bpm": 0.1523936994,
+   "no_conference": 0.3617796422
+  },
+  {
+   "part": "SG",
+   "players": 240,
+   "refitted": 0.2244609014,
+   "shipped": 0.1346758914,
+   "pre_minutes_share": 0.2657326345,
+   "points_pg": 0.3007820368,
+   "box_bpm": 0.0616230784,
+   "no_conference": 0.1092007181
+  }
+ ],
+ "By size of the jump": [
+  {
+   "part": "(0, 27]",
+   "players": 297,
+   "refitted": 0.2491380318,
+   "shipped": 0.1880993247,
+   "pre_minutes_share": 0.3955696736,
+   "points_pg": 0.3000384679,
+   "box_bpm": 0.0743121402,
+   "no_conference": 0.1824851291
+  },
+  {
+   "part": "(27, 45]",
+   "players": 306,
+   "refitted": 0.3352206469,
+   "shipped": 0.2429029594,
+   "pre_minutes_share": 0.3157699238,
+   "points_pg": 0.3413547444,
+   "box_bpm": -0.073848524,
+   "no_conference": 0.2360023303
+  },
+  {
+   "part": "(45, 100]",
+   "players": 257,
+   "refitted": 0.3623376653,
+   "shipped": 0.2376579272,
+   "pre_minutes_share": 0.2542533363,
+   "points_pg": 0.3514179735,
+   "box_bpm": 0.0003182892,
+   "no_conference": 0.1927400067
+  }
+ ],
+ "By pre-move minutes": [
+  {
+   "part": "[0, 600)",
+   "players": 185,
+   "refitted": 0.2621943916,
+   "shipped": 0.2362923593,
+   "pre_minutes_share": 0.2250998596,
+   "points_pg": 0.4152530901,
+   "box_bpm": 0.0520858896,
+   "no_conference": 0.2217628773
+  },
+  {
+   "part": "[600, 900)",
+   "players": 347,
+   "refitted": 0.2012759014,
+   "shipped": 0.1233174217,
+   "pre_minutes_share": 0.0355342574,
+   "points_pg": 0.0669848278,
+   "box_bpm": 0.008578255,
+   "no_conference": 0.0661243692
+  },
+  {
+   "part": "[900, 2000)",
+   "players": 328,
+   "refitted": 0.262091097,
+   "shipped": 0.2006751818,
+   "pre_minutes_share": 0.287191038,
+   "points_pg": 0.2060312965,
+   "box_bpm": 0.1009834681,
+   "no_conference": 0.1827076429
+  }
+ ],
+ "2026 arrivals alone": [
+  {
+   "score": "refitted",
+   "players": 465,
+   "measure": 0.3005403655,
+   "low": 0.2094105881,
+   "high": 0.3888473552,
+   "edge": 0.016112977,
+   "edge_low": -0.055100035,
+   "edge_high": 0.0870573475
+  },
+  {
+   "score": "shipped",
+   "players": 465,
+   "measure": 0.2489928867,
+   "low": 0.1613221371,
+   "high": 0.3264770293,
+   "edge": -0.0354345018,
+   "edge_low": -0.1263427779,
+   "edge_high": 0.0621882339
+  },
+  {
+   "score": "pre_minutes_share",
+   "players": 465,
+   "measure": 0.3492587215,
+   "low": 0.2694129126,
+   "high": 0.4242990128,
+   "edge": 0.064831333,
+   "edge_low": -0.0079601545,
+   "edge_high": 0.1374167923
+  },
+  {
+   "score": "points_pg",
+   "players": 465,
+   "measure": 0.2844273885,
+   "low": 0.1954979613,
+   "high": 0.3629746673,
+   "edge": null,
+   "edge_low": null,
+   "edge_high": null
+  },
+  {
+   "score": "box_bpm",
+   "players": 465,
+   "measure": 0.0849846689,
+   "low": -0.005019064,
+   "high": 0.1720873157,
+   "edge": -0.1994427196,
+   "edge_low": -0.3214017936,
+   "edge_high": -0.0663117101
+  },
+  {
+   "score": "no_conference",
+   "players": 465,
+   "measure": 0.2228684473,
+   "low": 0.1340899772,
+   "high": 0.3039187662,
+   "edge": -0.0615589412,
+   "edge_low": -0.1506460234,
+   "edge_high": 0.0347914107
+  }
+ ],
+ "Without players who also moved up in 2016 to 2024": [
+  {
+   "score": "refitted",
+   "players": 818,
+   "measure": 0.3096313652,
+   "low": 0.2423948587,
+   "high": 0.3704332232,
+   "edge": 0.0036648602,
+   "edge_low": -0.0470279687,
+   "edge_high": 0.0547219455
+  },
+  {
+   "score": "shipped",
+   "players": 818,
+   "measure": 0.2265356216,
+   "low": 0.1558889413,
+   "high": 0.2913091442,
+   "edge": -0.0794308834,
+   "edge_low": -0.1522450874,
+   "edge_high": -0.0050354985
+  },
+  {
+   "score": "pre_minutes_share",
+   "players": 818,
+   "measure": 0.3174261197,
+   "low": 0.2494972219,
+   "high": 0.3772749875,
+   "edge": 0.0114596147,
+   "edge_low": -0.0466326911,
+   "edge_high": 0.0698351799
+  },
+  {
+   "score": "points_pg",
+   "players": 818,
+   "measure": 0.305966505,
+   "low": 0.238609098,
+   "high": 0.3619314771,
+   "edge": null,
+   "edge_low": null,
+   "edge_high": null
+  },
+  {
+   "score": "box_bpm",
+   "players": 818,
+   "measure": 0.0475089648,
+   "low": -0.0227559044,
+   "high": 0.1154135035,
+   "edge": -0.2584575402,
+   "edge_low": -0.3482472672,
+   "edge_high": -0.1620816678
+  },
+  {
+   "score": "no_conference",
+   "players": 818,
+   "measure": 0.2028827207,
+   "low": 0.133497609,
+   "high": 0.2674274305,
+   "edge": -0.1030837843,
+   "edge_low": -0.1742903506,
+   "edge_high": -0.0333592154
+  }
+ ],
+ "Extra, not a main result: box_bpm after the move": [
+  {
+   "score": "refitted",
+   "players": 682,
+   "measure": 0.1041792078,
+   "low": 0.024990836,
+   "high": 0.1773753462,
+   "edge": 0.0938955817,
+   "edge_low": 0.0240061133,
+   "edge_high": 0.1593056577
+  },
+  {
+   "score": "shipped",
+   "players": 682,
+   "measure": 0.2033032539,
+   "low": 0.1287771434,
+   "high": 0.2727483812,
+   "edge": 0.1930196278,
+   "edge_low": 0.0977361296,
+   "edge_high": 0.2782637383
+  },
+  {
+   "score": "pre_minutes_share",
+   "players": 682,
+   "measure": 0.0181435704,
+   "low": -0.0539927379,
+   "high": 0.0948543158,
+   "edge": 0.0078599442,
+   "edge_low": -0.0528536412,
+   "edge_high": 0.0708142828
+  },
+  {
+   "score": "points_pg",
+   "players": 682,
+   "measure": 0.0102836261,
+   "low": -0.0624904367,
+   "high": 0.0853420121,
+   "edge": null,
+   "edge_low": null,
+   "edge_high": null
+  },
+  {
+   "score": "box_bpm",
+   "players": 682,
+   "measure": 0.5360497198,
+   "low": 0.4723927193,
+   "high": 0.5899586755,
+   "edge": 0.5257660936,
+   "edge_low": 0.4172188637,
+   "edge_high": 0.6242462346
+  },
+  {
+   "score": "no_conference",
+   "players": 682,
+   "measure": 0.1845769761,
+   "low": 0.1055409749,
+   "high": 0.2556668684,
+   "edge": 0.17429335,
+   "edge_low": 0.083952202,
+   "edge_high": 0.2581582088
+  }
+ ],
+ "Extra, not a main result: our own score after the move": [
+  {
+   "score": "refitted",
+   "players": 682,
+   "measure": 0.284531927,
+   "low": 0.2142509369,
+   "high": 0.3487774562,
+   "edge": 0.0603564835,
+   "edge_low": -0.0082514656,
+   "edge_high": 0.1222990437
+  },
+  {
+   "score": "shipped",
+   "players": 682,
+   "measure": 0.2901257179,
+   "low": 0.2162962359,
+   "high": 0.3557647884,
+   "edge": 0.0659502743,
+   "edge_low": -0.0201902733,
+   "edge_high": 0.1466498158
+  },
+  {
+   "score": "pre_minutes_share",
+   "players": 682,
+   "measure": 0.171280529,
+   "low": 0.1004866606,
+   "high": 0.242358717,
+   "edge": -0.0528949146,
+   "edge_low": -0.1113650882,
+   "edge_high": 0.0122890412
+  },
+  {
+   "score": "points_pg",
+   "players": 682,
+   "measure": 0.2241754436,
+   "low": 0.1511564147,
+   "high": 0.2928570292,
+   "edge": null,
+   "edge_low": null,
+   "edge_high": null
+  },
+  {
+   "score": "box_bpm",
+   "players": 682,
+   "measure": 0.0711201322,
+   "low": -0.0007293004,
+   "high": 0.1435325934,
+   "edge": -0.1530553114,
+   "edge_low": -0.2551184842,
+   "edge_high": -0.0418079731
+  },
+  {
+   "score": "no_conference",
+   "players": 682,
+   "measure": 0.2900400996,
+   "low": 0.217054337,
+   "high": 0.3553867164,
+   "edge": 0.065864656,
+   "edge_low": -0.0191851626,
+   "edge_high": 0.1461202775
+  }
+ ]
+}

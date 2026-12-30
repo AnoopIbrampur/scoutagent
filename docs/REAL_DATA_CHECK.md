@@ -41,12 +41,7 @@ A move up: 200+ minutes for a D1 team, then next listed, one or two seasons late
 
 ## To decide in the test plan
 
-3. **What to lock.** *Suggested:* 2026 alone, as planned, with 2025 as the check season. A rough simulation, not in the script, shows what each choice can detect as a gap in rank correlation:
-
-   | Locked | Caught about 80% of the time | Usually missed if smaller than |
-   |---|---|---|
-   | 2026 (458) | 0.07 to 0.12 | 0.05 to 0.085 |
-   | 2025 and 2026 (850) | 0.05 to 0.09 | 0.035 to 0.065 |
+3. **What to lock.** *Corrected 2026-12-30:* this note first suggested 2026 alone, from a rough simulation that made the test look stronger than it is. It assumed our score and the baselines agree more than they do. With the real pre-move numbers (`scripts/power_check.py`), 2026 alone catches an edge of about 0.12 to 0.145 in rank correlation 80% of the time, not 0.07 to 0.12. Locking 2025 as well brings that to about 0.095 to 0.11, so `docs/REAL_TEST_PLAN.md` recommends locking both.
 
 4. **Shot attempts.** The plan was to use real attempts where the source has them. The scoring code still uses its own formula, because with unrounded averages it gives the real count back: within 0.13 a game for every player from 2014 to 2024. That was a one-time check on the real files. The tests repeat it on made-up players only.
 

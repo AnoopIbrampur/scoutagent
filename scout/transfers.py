@@ -5,7 +5,7 @@ Two halves that are kept apart on purpose:
 build_moves / add_scores   Who moved up, and what ScoutAgent said about him the season BEFORE.
                            Reads who was listed where, never what he did after the move.
 first_seasons              The outcome: his share of the minutes at the new school. It refuses
-                           arrivals in the locked season unless the caller passes open_locked=True.
+                           arrivals in the locked seasons unless the caller passes open_locked=True.
 
 Definitions
   Move up      200+ minutes for a D1 team, then next listed one or two seasons later by a different
@@ -31,6 +31,7 @@ import pandas as pd
 from scout.scoring import score_players
 from scout.sportsdataverse import LOCKED_SEASON, MIN_MINUTES, ProtectedSeasonError, season_pool, team_percentiles
 
+FIRST_LOCKED_ARRIVAL = 2025  # outcomes of 2025 and 2026 arrivals wait for the one final test
 MIN_JUMP = 15.0        # percentile points among D1 teams
 MAX_GAP = 2            # seasons between his last one at the old school and first listing at the new one
 STRAY_SHARE = 0.25     # of a team's games
@@ -128,15 +129,26 @@ def add_scores(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame) -> pd.DataFr
     return moves.merge(pd.concat(scored), how="left", on="player_id", validate="one_to_one")
 
 
+def strength_groups(moves: pd.DataFrame) -> pd.Series:
+    """1, 2 or 3: weakest to strongest third of new teams, within each arrival season.
+
+    Uses ratings from before the move. Teammates always share a group, so sizes can be slightly uneven.
+    """
+    rank = moves.groupby("arrival")["to_pct"].rank(pct=True)
+    return np.ceil(3 * rank).astype(int)
+
+
 # --------------------------------------------------------------------------- after the move
-def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_locked: bool = False) -> pd.DataFrame:
+def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_locked: bool = False,
+                  sit_out_rule: bool = True) -> pd.DataFrame:
     """OUTCOMES. Adds outcome_season, status, sat_out, minutes_share and minutes_pg to each move.
 
     status is "played", "never played" (a real 0), "no box score" or "sat out, then left"
     (both unknown: blank minutes, to be left out and counted).
+    sit_out_rule=False counts a blank first season as 0 whenever it was, to show what the rule changes.
     """
-    if len(moves) and moves["arrival"].max() >= LOCKED_SEASON and not open_locked:
-        raise ProtectedSeasonError(f"arrivals in {LOCKED_SEASON} are locked until the final test")
+    if len(moves) and moves["arrival"].max() >= FIRST_LOCKED_ARRIVAL and not open_locked:
+        raise ProtectedSeasonError(f"arrivals from {FIRST_LOCKED_ARRIVAL} on are locked until the final test")
     con.register("wanted", moves[["athlete_id", "to_team", "arrival"]].drop_duplicates())
     seen = con.execute(f"""
         with recorded as (select season, team_id, game_id from box group by 1, 2, 3 having max(minutes) > 0),
@@ -165,7 +177,7 @@ def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_lock
         if first.games_listed == 0:
             return m.arrival, "no box score", False, np.nan, np.nan
         used, sat_out = first, False
-        if first.minutes == 0 and m.gap == 1 and m.arrival <= LAST_SIT_OUT_ARRIVAL:
+        if sit_out_rule and first.minutes == 0 and m.gap == 1 and m.arrival <= LAST_SIT_OUT_ARRIVAL:
             if teams.get((m.athlete_id, m.arrival + 1)) != {m.to_team}:
                 return m.arrival, "sat out, then left", True, np.nan, np.nan
             used, sat_out = seasons[m.athlete_id, m.to_team, m.arrival + 1], True
