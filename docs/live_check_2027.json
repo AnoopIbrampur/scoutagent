@@ -1,0 +1,9 @@
+{
+ "frozen_on": "2026-12-30",
+ "players": 3480,
+ "stats_from": 2026,
+ "scores_sha256": "0fe21040b6475ad3542d12dabc823d07aad630e7718b3f2bffc8b9af6ee0c1f9",
+ "choices_sha256": "e0d95d1f17aec68f1aea0409d8d1367ae66aaa30e6b0d26ebd3ae45be9ef6db3",
+ "baseline": "points_pg",
+ "files_from_2027_opened": 0
+}

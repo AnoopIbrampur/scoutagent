@@ -147,6 +147,8 @@ The code will refuse to compute an outcome for a locked arrival without an expli
 
 **2026-12-30, frozen for the locked test** in `docs/real_test_freeze.json`: the refitted weights, conference slope 0.30, *k* = 0, the baseline, and fingerprints of the code, data manifest and list of moves (choices `e0d95d1f...`). The locked run stops if any of them changes. Development results are in `docs/REAL_DEVELOPMENT.md`. The locked run waits for Anoop's yes.
 
+**2026-12-30, the locked test was run once,** with Anoop's yes. The refitted score did not beat points per game: +0.002 [-0.044, 0.053]. See `docs/REAL_RESULTS.md`. The 2027 live check was frozen the same day, under the rule in `docs/LIVE_CHECK_2027.md`.
+
 **2026-12-30, a later step: a live board for the current season.** Asked for by Anoop with his approval. It is built after Phase 3 and before the public page. It changes nothing above, including the locked run.
 
 - **Freeze first.** The 2027 live check must be finished: players scored from their 2026 stats, with the file's hash and the scoring rule committed. Only then are 2027 files unblocked, and only for this board. No weight changes using 2027 data until that check has been scored.

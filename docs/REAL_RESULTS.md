@@ -85,7 +85,7 @@ Among the 682 players with 200+ minutes at the new school:
 
 - **Recomputed with separate code** that uses nothing from this project, from the raw box scores up. Every refitted, shipped, points and minutes score matched to within 0.012 points out of 100, and the main measure and top-quarter rates came out the same. Its own bootstrap gave [-0.049, 0.052]. The no-conference score and `box_bpm` were taken from the saved file.
 - **Run once.** There was no crash and no second run.
-- **Not frozen in public by a third party:** the hashes were pushed to GitHub before the outcomes were opened, and the commit times are the only outside record of that order.
+- **Order of events:** the hash of the scores was pushed to GitHub before the outcomes were opened. The commit times there are the only outside record of that order.
 
 To check the frozen files, compare them with the fingerprints in `docs/real_test_freeze.json`. The full output is in `docs/real_test_result.json`.
 
