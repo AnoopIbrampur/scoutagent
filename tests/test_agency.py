@@ -28,6 +28,14 @@ def test_representation_call_thresholds(t, u, expect) -> None:
     assert representation_call(t, u)[0] == expect
 
 
+@pytest.mark.parametrize("t, u, says", [
+    (80, 70, "well above the D1 average at his position, and the market"), (80, 60, "but he isn't clearly underrated"),
+    (60, 60, "above the D1 average at his position; track him"), (50, 90, "Doesn't score clearly above")])
+def test_the_reason_fits_the_scores(t, u, says) -> None:
+    reason = representation_call(t, u)[1]
+    assert says in reason and ("well above" in reason) == (t >= 75)
+
+
 def test_followers_drive_marketability_not_attention() -> None:
     players, _ = generate_players(seed=42)
     base = score_players(players)
