@@ -8,7 +8,7 @@ ScoutAgent finds college basketball players that recruiters overlook, and shows 
 
 Attention follows big programs, not performance, so good players at small schools get missed. Type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"" and you get a ranked shortlist. Two scores drive it:
 
-- **Translation:** would his production hold up at D1?
+- **Translation:** how do his level-adjusted stats compare with D1 players at his position?
 - **Underrated:** how much better is he than the attention he gets?
 
 Open a player and you'll see a Sign, Watch or Pass call, the D1 programs where he'd fit, and the numbers to lead with when you talk to them. He also gets a written scouting report, and every number in it is checked against his data.
@@ -21,7 +21,7 @@ It started as a practice build for a hackathon. The notes from that are in [docs
 
 Each player also gets the view a representation agency needs, in `scout/agency.py`.
 
-- **Representation call: Sign, Watch or Pass.** Sign means Translation of at least 75 and Underrated of at least 65 (he should hold up at D1, and the market hasn't noticed). Watch means Translation of at least 55. Everything else is Pass. The thresholds live in `config.REPRESENTATION_RULES`. On the synthetic data that's 8 Signs, 171 Watches and 421 Passes out of 600.
+- **Representation call: Sign, Watch or Pass.** Sign means Translation of at least 75 and Underrated of at least 65 (his adjusted stats are well above the D1 average, and the market hasn't noticed). Watch means Translation of at least 55. Everything else is Pass. The thresholds live in `config.REPRESENTATION_RULES`. On the synthetic data that's 8 Signs, 171 Watches and 421 Passes out of 600.
 - **Best-fit destinations.** D1 programs ranked by fit: 60% need and 40% style. Need is half "minutes opening up" (the share of the program's minutes at his position held by seniors) and half "edge" (whether he projects above their best returning player at his position). Programs with nobody at his position are skipped: in the synthetic data that only happens because positions were dealt out at random, and no real D1 program lacks a point guard. Style is how closely the program's play-type mix matches his, scaled across programs. Each program comes with one plain reason, like "2 seniors leaving at PG (56% of PG minutes); projects above their best returning PG (Translation 62.3); runs P&R Ball Handler on 19.3% of possessions, his most-used play type."
 - **Leverage points.** His strongest stats against D1 players at his position (85th percentile and up), plus marketability when it's high: the numbers to lead with when talking to a program or a collective.
 
@@ -199,7 +199,7 @@ Everything runs without one. Queries go through a keyword parser and reports com
 | `SCOUT_DATASET=real uvicorn api.main:app --port 8000` | Runs the API on real players instead of synthetic ones. |
 | `python -m scripts.validate_transfers --simulate` | Self-test of the transfer check on simulated data with known level factors. |
 | `python -m scripts.validate_transfers --transfers data/transfers.csv` | Checks the scoring against real players who moved up to D1. |
-| `python -m scripts.export_static` | Builds the web version into `build/site`. |
+| `python -m scripts.export_static` | Builds the web version into `build/site`, including the page on the real-player test. |
 | `pytest -q` | Runs all the tests. One is skipped unless you have real Synergy exports. |
 
 ## The web version

@@ -29,7 +29,7 @@ Rank correlation between each score, taken from the season before the move, and 
 
 | Top quarter by | Became rotation players | Difference from points per game |
 |---|---|---|
-| Minutes share | 77% [70, 83] | +2 [-4, 9] |
+| Minutes share | 77% [71, 83] | +2 [-4, 9] |
 | Points per game | 75% [68, 80] | |
 | Refitted score | 74% [68, 80] | -1 [-6, 6] |
 | Shipped score | 65% [59, 72] | -10 [-16, -2] |

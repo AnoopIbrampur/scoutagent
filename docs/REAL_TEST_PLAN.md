@@ -166,4 +166,6 @@ The code will refuse to compute an outcome for a locked arrival without an expli
 
 Checks: the board's date matches the latest game in the source, and five players matched their box-score rows added up by hand. Separate code matched the totals for all 5,330 players, and the scores of the 2,513 with 200+ minutes to within 0.04 points.
 
+**2026-12-30, the public version is combined results only.** Anoop chose this over a board with or without names. The page is `web/real-players.html`, filled in from `docs/real_test_result.json` when the site is built. The demo keeps the shipped weights, because the refitted score did not win.
+
 Data: [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data/releases) (sportsdataverse.org), CC BY 4.0.
