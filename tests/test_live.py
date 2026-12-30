@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from scout import live
+from scout import live, watchlist
 
 NOW = datetime(2027, 1, 2, 9, 0).astimezone()
 
@@ -85,6 +85,27 @@ def test_one_check_a_day_and_only_changed_files(source, tmp_path) -> None:
     source.downloads.clear()
     assert "hasn't changed" in live.refresh(build, folder, now=NOW + timedelta(days=2))
     assert not source.downloads and live.status(folder)["checked_at"][:10] == "2027-01-04"
+
+
+def test_notes_survive_every_kind_of_refresh(source, tmp_path) -> None:
+    folder = tmp_path / "live"
+    live.refresh(build, folder, now=NOW)
+    watchlist.set_note(folder, "1-2027-1", "Left hand is better than it looks")
+    saved = (folder / "watchlist.json").read_bytes()
+    kept = lambda: (folder / "watchlist.json").read_bytes() == saved  # noqa: E731
+
+    source.files["player_box_2027.parquet"] = b"v2"
+    live.refresh(build, folder, now=NOW + timedelta(days=1))
+    assert shown(folder) == "v2" and kept()                                   # new files swapped in
+    live.refresh(build, folder, now=NOW + timedelta(days=2))
+    assert kept()                                                             # nothing new
+    live.refresh(build, folder, rebuild=True, now=NOW + timedelta(days=2))
+    assert kept()                                                             # rebuilt offline
+    source.files["player_box_2027.parquet"] = b"v3"
+    source.broken.add("player_box_2027.parquet")
+    with pytest.raises(live.LiveBoardError):
+        live.refresh(build, folder, now=NOW + timedelta(days=3))
+    assert shown(folder) == "v2" and kept()                                   # failed halfway
 
 
 @pytest.mark.parametrize("trouble", ["network", "digest", "build", "older", "fewer", "teams"])

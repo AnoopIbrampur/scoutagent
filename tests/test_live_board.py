@@ -286,7 +286,7 @@ def test_latest_games_lead_with_the_best_night(page, league) -> None:
     assert not app.exception and len(app.dataframe[0].value) > len(table) and "Place 1" in set(app.dataframe[0].value["School"])
 
 
-def test_the_watchlist_saves_to_one_file_and_survives_a_refresh(page) -> None:
+def test_the_watchlist_saves_to_one_file_and_is_there_next_time(page) -> None:
     app = page()
     name = app.dataframe[0].value.iloc[0]["Name"]
     button(app, "Add to watchlist").click().run()
