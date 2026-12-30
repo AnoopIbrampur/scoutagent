@@ -26,7 +26,7 @@ A move up: 200+ minutes for a D1 team, then next listed, one or two seasons late
 - Game rosters add almost nobody. Players who never played are already in the box scores.
 - Ratings cover 490 to 730 teams a season, so rank percentiles among D1 teams only.
 - `box_bpm` was fitted on 2025 and 2026, so that baseline has already seen the locked season.
-- Positions are mostly G, F and C, but a few are PG, SG, SF, PF, G-F, F-C, ATH or NA. Of the moves up, 24 have no usable position and 30 have no height.
+- Positions are mostly G, F and C, but a few are PG, SG, SF, PF, G-F, F-C, ATH or NA. Of the moves up, 24 have no usable position in the bio file and 30 have no height. The bio file has nearly the same label and height for a player in every season, so it looks like one later snapshot. The box scores' own label does change over time, so the loader uses that first. Only 1 move up is left without a position.
 - Some players are listed, usually for one game, by a team they weren't playing for. Only 2 moves up look like this.
 
 **4. Any usable non-D1 data?** No. One non-D1 team has 20+ games in one season (21, in 2021), so D2-to-D1 can't be tested here.
@@ -35,9 +35,9 @@ A move up: 200+ minutes for a D1 team, then next listed, one or two seasons late
 
 ## Decided before the table was built
 
-1. **Sit-out years.** Until December 2020, many transfers had to sit out a year, and this source lists players who aren't playing. Of the 490 moves up arriving in 2016 to 2020, 425 were listed the very next season. An unknown share were sitting out, and the draft rules score them as 0 minutes. Without those 425, 2016 to 2024 would have 936, just under the limit.
+1. **Sit-out years.** Until December 2020, many transfers had to sit out a year, and this source lists players who aren't playing. Of the 490 moves up arriving in 2016 to 2020, 425 were listed the very next season. An unknown share were sitting out, and the draft rules score them as 0 minutes. Without those 425, 2016 to 2024 would have 936, just under the limit. (With the two-team rule below: 434 of them, leaving 957.)
    *Rule, for those arrivals only:* if he has no minutes all season, use his next season at that school, or mark him unknown. This changes the rule that anyone who never played counts as 0, and it also excuses eligible players who never got in a game. So 2021 and later will be reported on their own too. Some second-time transfers also sat out until December 2023.
-2. **Two teams in one season** (109 players, left out above). *Rule:* ignore a listing covering under a quarter of a team's games, and leave out anyone still on two teams. This adds 42 moves up and removes none: 2,314 in all, with 1,391 in 2016 to 2024, 395 in 2025 and 465 in 2026.
+2. **Two teams in one season** (109 players, left out above). *Rule:* ignore a listing covering under a quarter of a team's games, and leave out anyone still on two teams. Of the 109, 10 are still left out. This adds 42 moves up and removes none: 2,314 in all, with 1,391 in 2016 to 2024, 395 in 2025 and 465 in 2026.
 
 ## To decide in the test plan
 
@@ -48,7 +48,7 @@ A move up: 200+ minutes for a D1 team, then next listed, one or two seasons late
    | 2026 (458) | 0.07 to 0.12 | 0.05 to 0.085 |
    | 2025 and 2026 (850) | 0.05 to 0.09 | 0.035 to 0.065 |
 
-4. **Shot attempts.** Nothing to decide. The scoring code estimates them, but with unrounded averages the estimate matches the real count (within 0.13 a game for every player, 2014 to 2024).
+4. **Shot attempts.** The plan was to use real attempts where the source has them. The scoring code still uses its own formula, because with unrounded averages it gives the real count back: within 0.13 a game for every player from 2014 to 2024. That was a one-time check on the real files. The tests repeat it on made-up players only.
 
 ## Check it yourself
 
