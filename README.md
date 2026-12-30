@@ -220,11 +220,9 @@ The export generates its players from scratch every time and never loads real ro
 
 There's no AI model behind the page. Reports come from the template, and searches go through the keyword parser. It can't import Synergy PDFs either. For any of that, run the Python app.
 
-### Hosting the Python app
+### Running the Python app
 
-The Streamlit app also runs on Streamlit Community Cloud, which is free for public repos: https://scoutagent-ss.streamlit.app. To set up your own, sign in at share.streamlit.io, click Create app, and pick this repo with main file `ui/app.py` and Python 3.12 or 3.13.
-
-It has two quirks. A free app goes to sleep after a few days without visitors and takes 30 to 45 seconds to wake. And after a push you have to reboot it (the ⋮ menu next to the app), because it keeps the old scoring engine in memory. Neither affects the web version, so that's the link to share.
+The Streamlit app runs on your own computer, with the commands [above](#running-it-yourself). The web page is the only public version.
 
 ## UI design
 
