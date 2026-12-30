@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from scout.config import SCORING_CONFIG
+from scout.config import DIVISIONS, SCORING_CONFIG
 from scout.data_sources import DataSourceError
 from scout.validation import (
     TRANSFER_COLUMNS, TRUE_FACTORS, calibrate_levels, load_transfers, no_level_adjustment, predictive_check,
@@ -64,6 +64,21 @@ def test_rejects_d1_origin_and_blank_cells(tmp_path) -> None:
     with pytest.raises(DataSourceError, match="from_division") as e:
         load_transfers(tmp_path / "bad.csv")
     assert "pre_points_pg" in str(e.value)
+
+
+def test_d1_origins_are_allowed_only_when_asked_for(tmp_path) -> None:
+    t = pd.read_csv("docs/transfers_example.csv").assign(from_division="D1")
+    t.to_csv(tmp_path / "d1.csv", index=False)
+    assert set(load_transfers(tmp_path / "d1.csv", DIVISIONS)["from_division"]) == {"D1"}
+
+
+def test_calibration_covers_d1_moves_when_asked_for(sim) -> None:
+    """A world where nothing is lost but the conference difference: D1's factor should come back as 1."""
+    players, _, _ = sim
+    t = simulate_transfers(players, true_factors={"D2": 1.0, "D3": 1.0, "NAIA": 1.0}).assign(from_division="D1")
+    assert calibrate_levels(t) == []
+    (d1,) = calibrate_levels(t, ["D1"])
+    assert d1.division == "D1" and d1.configured == 1.0 and abs(d1.suggested - 1.0) < 0.03
 
 
 def test_player_who_never_played_counts_as_zero_minutes(sim) -> None:

@@ -28,7 +28,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, Sequence
 
 import numpy as np
 import pandas as pd
@@ -49,8 +49,11 @@ ROTATION_MPG = 15.0     # "became a rotation player"
 
 
 # --------------------------------------------------------------------------- loading
-def load_transfers(path: Path | str) -> pd.DataFrame:
-    """Read and validate a transfers CSV. Names every problem it finds."""
+def load_transfers(path: Path | str, divisions: Sequence[str] = LOWER_DIVISIONS) -> pd.DataFrame:
+    """Read and validate a transfers CSV. Names every problem it finds.
+
+    divisions: where players may come from. Pass DIVISIONS to allow D1-to-D1 moves too.
+    """
     df = pd.read_csv(path)
     missing = [c for c in TRANSFER_COLUMNS if c not in df.columns]
     if missing:
@@ -59,9 +62,9 @@ def load_transfers(path: Path | str) -> pd.DataFrame:
     df["position"] = df["position"].str.upper().str.strip()
     df["from_division"] = df["from_division"].str.upper().str.strip()
     problems = []
-    bad_div = df.loc[~df["from_division"].isin(LOWER_DIVISIONS), "name"].tolist()
+    bad_div = df.loc[~df["from_division"].isin(divisions), "name"].tolist()
     if bad_div:
-        problems.append(f"from_division must be one of {LOWER_DIVISIONS}: {bad_div}")
+        problems.append(f"from_division must be one of {list(divisions)}: {bad_div}")
     bad_pos = df.loc[~df["position"].isin(POSITIONS), "name"].tolist()
     if bad_pos:
         problems.append(f"position must be one of {list(POSITIONS)}: {bad_pos}")
@@ -165,8 +168,11 @@ class LevelCalibration:
     suggested_ci: tuple[float, float]
 
 
-def calibrate_levels(t: pd.DataFrame) -> list[LevelCalibration]:
-    """Per division: how much production actually carried over vs what the factors predict."""
+def calibrate_levels(t: pd.DataFrame, divisions: Sequence[str] = LOWER_DIVISIONS) -> list[LevelCalibration]:
+    """Per division: how much production actually carried over vs what the factors predict.
+
+    For D1 the level factor is 1, so its ratio checks the conference adjustment alone.
+    """
     cfg = SCORING_CONFIG
     usable = t[(t["post_games"] * t["post_minutes_pg"]).fillna(0) >= MIN_POST_MINUTES].copy()
     to_conf = cfg["conference_base"] + cfg["conference_slope"] * usable["to_conference_strength"]
@@ -174,7 +180,7 @@ def calibrate_levels(t: pd.DataFrame) -> list[LevelCalibration]:
                  * level_multiplier(usable["from_division"], usable["from_conference_strength"]) / to_conf)
     usable["ratio"] = _production_per40(usable, "post") / predicted
     out = []
-    for div in LOWER_DIVISIONS:
+    for div in divisions:
         r = usable.loc[usable["from_division"] == div, "ratio"].dropna().to_numpy()
         if len(r) == 0:
             continue
