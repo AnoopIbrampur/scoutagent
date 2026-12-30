@@ -81,12 +81,13 @@ def values(result: dict[str, Any]) -> dict[str, str]:
         f"<td>{difference(main[s])}</td>"
         f"<td>{percent(quarter[s]['rate'])} [{100 * quarter[s]['low']:.0f}, {100 * quarter[s]['high']:.0f}]</td></tr>"
         for s, label in LABELS.items())
-    extra = second["refitted"]
+    extra, ppg = second["refitted"], second["points_pg"]
     return {
         "players": f"{result['arrivals']:,}", "chart": chart, "tiles": tiles, "table": table, "zero": at(0),
         "demo_gap": f"{-demo['edge']:.3f}", "demo_near": f"{-demo['edge_high']:.3f}", "demo_far": f"{-demo['edge_low']:.3f}",
         "refit_edge": signed(refit["edge"]), "refit_low": signed(refit["edge_low"]), "refit_high": signed(refit["edge_high"]),
         "extra": f"{extra['measure']:.3f}", "extra_low": f"{extra['low']:.3f}", "extra_high": f"{extra['high']:.3f}",
+        "ppg_extra": f"{ppg['measure']:.3f}", "ppg_extra_low": f"{ppg['low']:.3f}", "ppg_extra_high": f"{ppg['high']:.3f}",
         "synergy_share": percent(sum(SYNERGY_WEIGHTS.values())),
     }
 

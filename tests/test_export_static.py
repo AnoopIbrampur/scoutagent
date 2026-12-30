@@ -80,6 +80,7 @@ def test_the_real_player_page_shows_the_committed_result(site) -> None:
         line = next(x for x in page.splitlines() if f'<th scope="row">{label}</th>' in x)
         assert f"{main[s]['measure']:.3f} [" in line and f"{100 * quarter[s]['rate']:.0f}% [" in line
     assert "trailed by 0.080 in rank correlation (95% interval 0.008 to 0.151 worse)" in page and "+0.002 (95% interval −0.044 to +0.053)" in page
+    assert "(0.216, 95% interval 0.145 to 0.282)" in page and "(0.147, 95% interval 0.075 to 0.216)" in page
     for home in ("index.html", "real-players.html"):  # claims the test doesn't support
         text = (site / "site" / home).read_text().lower()
         assert not [w for w in ("hold up at d1", "should translate", "as good as", "no better than", "matched", "tied ", "proven") if w in text]
