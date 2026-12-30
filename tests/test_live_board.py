@@ -267,12 +267,11 @@ def test_a_player_page_has_his_numbers_and_games(page, league) -> None:
     shown = {m.label: m.value for m in app.metric}
     assert list(shown)[:2] == ["Points", "Minutes"] and shown["Points"] == f"{top['PPG']:.1f}" and shown["Minutes"] == f"{top['Min']:.1f}"
     assert top["Name"] in words(app)
-    section = next(b for b in app.button_group if b.key.startswith("lb-view-"))
-    pid = section.key.removeprefix("lb-view-")
-    section.set_value("Game log").run()
+    pid = app.text_area[0].key.removeprefix("lb-note-")
+    app.segmented_control(key="lb_section").set_value("Game log").run()
     log = app.dataframe[1].value
     assert list(log["Pts"]) == list(live.game_log(league[0], pid)["points"]) and not app.exception
-    next(b for b in app.button_group if b.key.startswith("lb-view-")).set_value("Last 5 games").run()
+    app.segmented_control(key="lb_section").set_value("Last 5 games").run()
     assert list(app.dataframe[1].value["Per game"]) == ["Points", "Minutes", "Rebounds", "Assists"] and "small sample" in words(app)
 
 
@@ -299,6 +298,33 @@ def test_the_watchlist_saves_to_one_file_and_is_there_next_time(page) -> None:
     assert "&lt;b&gt;Slow&lt;/b&gt;" in words(app) and "<b>Slow" not in words(app)
     button(app, "Remove from watchlist").click().run()
     assert "Nobody on your watchlist yet" in words(app) and json.loads((live.LIVE_DIR / "watchlist.json").read_text()) == {}
+
+
+def test_controls_keep_their_choice_when_you_leave_and_come_back(page) -> None:
+    app = page()
+    first = app.dataframe[0].proto.id
+    app.segmented_control(key="lb_section").set_value("Game log").run()
+    app.segmented_control(key="lb_page").set_value("Latest games").run()
+    assert app.segmented_control(key="lb_section").value == "Game log" and len(app.dataframe) == 2
+    app.segmented_control(key="lb_span").set_value("Last 7 days").run()
+    app.segmented_control(key="lb_page").set_value("Search").run()
+    app.segmented_control(key="lb_page").set_value("Latest games").run()
+    assert app.segmented_control(key="lb_span").value == "Last 7 days"
+    app.segmented_control(key="lb_page").set_value("Search").run()
+    assert app.dataframe[0].proto.id != first  # a fresh list, so no tick is left over from the last visit
+    app.segmented_control(key="lb_section").set_value(None).run()
+    assert app.segmented_control(key="lb_section").value in (None, "Overview") and not app.exception
+
+
+def test_the_notes_box_always_shows_the_file(page) -> None:
+    app = page()
+    pid = app.text_area[0].key.removeprefix("lb-note-")
+    app.text_area[0].set_value("First look").run()
+    watchlist.set_note(live.LIVE_DIR, pid, "Changed elsewhere")
+    app.run()
+    assert app.text_area[0].value == "Changed elsewhere"
+    button(app, "Remove from watchlist").click().run()
+    assert app.text_area[0].value == "" and watchlist.load(live.LIVE_DIR) == {}
 
 
 def test_a_saved_player_who_left_the_board_keeps_his_note(page, board) -> None:

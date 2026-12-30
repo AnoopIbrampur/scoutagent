@@ -45,6 +45,11 @@ SORTS = {  # menu label -> column
     "Best for this search": None, "Points": "points_pg", "Minutes": "minutes_pg", "Rebounds": "rebounds_pg", "Assists": "assists_pg",
     "3P%": "three_pct", "True shooting": "ts_pct", "Last 5 games": "trend", "ScoutAgent score": "score",
 }
+# Every control's starting value. show() sets them on each run, because Streamlit forgets a control that
+# leaves the screen while the browser remembers it: come back, and the button would say one thing and the
+# page another. Ticked rows can't be set, so those lists get a new key on each visit instead.
+DEFAULTS = {"lb_page": "Search", "lb_query": "", "lb_sort": "Best for this search", "lb_small": False, "lb_active": False,
+            "lb_section": "Overview", "lb_span": "Last day", "lb_from": "Smaller conferences"}
 COLUMNS = {  # column -> (heading, is a percentage, format, width, help)
     "points_pg": ("PPG", False, "%.1f", 58, "Points per game"), "minutes_pg": ("Min", False, "%.1f", 54, "Minutes per game"),
     "rebounds_pg": ("RPG", False, "%.1f", 58, "Rebounds per game"), "assists_pg": ("APG", False, "%.1f", 58, "Assists per game"),
@@ -81,6 +86,15 @@ def games(folder: str, built: float, player_id: str) -> pd.DataFrame:
 @st.cache_data(show_spinner=False, max_entries=4)
 def nights(folder: str, built: float, days: int) -> pd.DataFrame:
     return live.latest_games(Path(folder), days)
+
+
+def turn_page() -> None:
+    """Start the lists fresh. Called whenever another view, or the demo, takes the screen."""
+    st.session_state.lb_visit = visit() + 1
+
+
+def visit() -> int:
+    return st.session_state.get("lb_visit", 0)
 
 
 def update(rebuild: bool = False) -> None:
@@ -165,7 +179,7 @@ def player_page(p: pd.Series, board: dict[str, Any], log: pd.DataFrame, tag: str
     m[2].metric("FT%", percent(p["ft_pct"]), help=f"{number(p['ft_att_pg'])} tries a game")
     m[3].metric("TS%", percent(p["ts_pct"]), help="True shooting: points per shot, counting threes and free throws")
 
-    view = st.segmented_control("Section", ["Overview", "Last 5 games", "Game log"], default="Overview", key=f"lb-view-{pid}",
+    view = st.segmented_control("Section", ["Overview", "Last 5 games", "Game log"], key="lb_section",
                                 label_visibility="collapsed") or "Overview"
     if view == "Overview":
         overview(p, board, group)
@@ -177,20 +191,16 @@ def player_page(p: pd.Series, board: dict[str, Any], log: pd.DataFrame, tag: str
 
     saved = watchlist.load(live.LIVE_DIR)
     st.markdown("<p class='sa-section' style='margin-top:18px'>Your notes</p>", unsafe_allow_html=True)
-    st.text_area("Notes", value=saved.get(pid, {}).get("note", ""), key=f"lb-note-{pid}", label_visibility="collapsed", height=90,
+    st.session_state[f"lb-note-{pid}"] = saved.get(pid, {}).get("note", "")  # always what's in the file
+    st.text_area("Notes", key=f"lb-note-{pid}", label_visibility="collapsed", height=90,
                  placeholder="What you saw on film. Saving a note also adds him to your watchlist.",
                  on_change=lambda: watchlist.set_note(live.LIVE_DIR, pid, st.session_state[f"lb-note-{pid}"]))
     if pid in saved:
-        st.button("Remove from watchlist", key=f"lb-off-{pid}", on_click=forget, args=(pid,),
+        st.button("Remove from watchlist", key=f"lb-off-{pid}", on_click=watchlist.remove, args=(live.LIVE_DIR, pid),
                   help="This also deletes your note on him" if saved[pid]["note"] else None)
     else:
         st.button("Add to watchlist", key=f"lb-on-{pid}", on_click=watchlist.add, args=(live.LIVE_DIR, pid), type="primary")
     st.caption("Notes and the watchlist are saved only on this Mac.")
-
-
-def forget(player_id: str) -> None:
-    watchlist.remove(live.LIVE_DIR, player_id)
-    st.session_state.pop(f"lb-note-{player_id}", None)
 
 
 def overview(p: pd.Series, board: dict[str, Any], group: str) -> None:
@@ -336,13 +346,13 @@ def search_view(t: pd.DataFrame, board: dict[str, Any], where: Path, built: floa
             st.markdown("<p class='sa-section'>Nobody matches</p>", unsafe_allow_html=True)
             st.caption("Loosen one part of the search" + (", or include small samples in Options." if hidden else "."))
         return
-    list_and_player(rows, board, where, built, f"lb-list-{hash((text, st.session_state.lb_sort, built))}", column)
+    list_and_player(rows, board, where, built, f"lb-list-{hash((text, st.session_state.lb_sort, built))}-{visit()}", column)
 
 
 def latest_view(t: pd.DataFrame, board: dict[str, Any], where: Path, built: float) -> None:
     a, b = st.columns([1, 1], vertical_alignment="bottom")
-    span = a.segmented_control("Games from", ["Last day", "Last 3 days", "Last 7 days"], default="Last day", key="lb_span") or "Last day"
-    who = b.segmented_control("Players from", ["Everywhere", "Smaller conferences"], default="Smaller conferences", key="lb_from") or "Smaller conferences"
+    span = a.segmented_control("Games from", ["Last day", "Last 3 days", "Last 7 days"], key="lb_span") or "Last day"
+    who = b.segmented_control("Players from", ["Everywhere", "Smaller conferences"], key="lb_from") or "Smaller conferences"
     g = nights(str(where), built, {"Last day": 1, "Last 3 days": 3, "Last 7 days": 7}[span]).merge(
         t[["player_id", "name", "position", "place", "conference", "points_pg", "games"]], on="player_id")
     if who == "Smaller conferences":
@@ -360,7 +370,7 @@ def latest_view(t: pd.DataFrame, board: dict[str, Any], where: Path, built: floa
             "FG": [f"{x:.0f}-{y:.0f}" for x, y in zip(g["fgm"], g["fga"])], "3P": [f"{x:.0f}-{y:.0f}" for x, y in zip(g["tpm"], g["tpa"])],
             "Stl": g["steals"], "Blk": g["blocks"]})
         event = st.dataframe(table, hide_index=True, width="stretch", height=min(38 + 35 * len(table), 640), on_select="rerun",
-                             selection_mode="single-row", key=f"lb-nights-{span}-{who}-{built}", column_config={
+                             selection_mode="single-row", key=f"lb-nights-{span}-{who}-{built}-{visit()}", column_config={
                                  "Name": st.column_config.TextColumn(width=150),
                                  "Vs avg": st.column_config.NumberColumn(format="%+.1f", width=66, help="Points that night, minus his season average")})
         st.caption(f"{plural(len(g), 'performance')}, highest scoring first. Days without games don't count. Tick a row to open that player.")
@@ -388,7 +398,7 @@ def watchlist_view(t: pd.DataFrame, board: dict[str, Any], where: Path, built: f
         return
     rows = ranked(rows, "points_pg")
     noted = [(p["name"], saved[p["player_id"]]["note"]) for _, p in rows.iterrows() if saved[p["player_id"]]["note"]]
-    list_and_player(rows, board, where, built, f"lb-saved-{hash(tuple(rows['player_id']))}")
+    list_and_player(rows, board, where, built, f"lb-saved-{hash(tuple(rows['player_id']))}-{visit()}")
     if noted:
         st.markdown("<p class='sa-section'>Notes</p><div class='sa-list'>" + "".join(
             f"<div class='sa-row'><div class='icon'>·</div><div><div class='what'>{html.escape(n)}</div><div class='detail'>{html.escape(note)}</div></div></div>"
@@ -408,8 +418,8 @@ def show(today: date | None = None) -> None:
     board, t = load(str(live.LIVE_DIR), built)
     checked = live.status(live.LIVE_DIR)
     age = ((today or date.today()) - date.fromisoformat(board["latest_game"])).days
-    for k, v in {"lb_query": "", "lb_sort": "Best for this search", "lb_small": False, "lb_active": False}.items():
-        st.session_state[k] = st.session_state.get(k, v)  # kept when you visit another view and come back
+    for k, v in DEFAULTS.items():
+        st.session_state[k] = st.session_state.get(k) or v
 
     a, b = st.columns([5, 1.4], vertical_alignment="bottom")
     a.markdown("<p class='sa-overline'>ScoutAgent</p><h1 class='sa-display'>Find real D1 players.</h1>"
@@ -430,7 +440,7 @@ def show(today: date | None = None) -> None:
 
     saved = len(watchlist.load(live.LIVE_DIR))
     views = {"Search": search_view, "Latest games": latest_view, "Watchlist": watchlist_view}
-    view = st.segmented_control("Page", list(views), default="Search", key="lb_page", label_visibility="collapsed",
+    view = st.segmented_control("Page", list(views), key="lb_page", label_visibility="collapsed", on_change=turn_page,
                                 format_func=lambda v: f"Watchlist ({saved})" if v == "Watchlist" and saved else v) or "Search"
     views[view](t, board, where, built)
     how_to_read(board, checked)

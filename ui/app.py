@@ -163,7 +163,8 @@ def synergy_frame(rows: list[dict[str, Any]], first_col: str = "STAT") -> pd.Dat
 
 
 # --------------------------------------------------------------------------- state
-st.session_state.setdefault("query", "")
+st.session_state.query = st.session_state.get("query") or ""  # set on every run, so the search is still there after
+st.session_state.include_gated = st.session_state.get("include_gated") or False  # a look at the real players
 st.session_state.setdefault("example_labels", FIRST_EXAMPLES)
 st.session_state.setdefault("placeholder", "D2 point guard under 6'3\" who can really pass")
 st.session_state.setdefault("search", None)
@@ -211,7 +212,7 @@ if live_board.has_board():
         st.info("Real players are hidden because other devices on your network can open this app. To see them, start the "
                 "app with: `streamlit run ui/app.py --server.address localhost`")
     elif st.segmented_control("View", ["Real players", "Made-up demo"], default="Real players", key="view",
-                              label_visibility="collapsed") != "Made-up demo":
+                              label_visibility="collapsed", on_change=live_board.turn_page) != "Made-up demo":
         live_board.show()
         st.stop()
 
@@ -285,7 +286,7 @@ with left:
     } for r in res["results"]])
     event = st.dataframe(
         table, hide_index=True, width="stretch", height=min(38 + 35 * len(table), 640),
-        on_select="rerun", selection_mode="single-row", key=f"shortlist-{hash(st.session_state.query)}",
+        on_select="rerun", selection_mode="single-row", key=f"shortlist-{hash(st.session_state.query)}-{live_board.visit()}",
         column_config={  # fixed widths so the scores never scroll out of view
             "Name": st.column_config.TextColumn(width=128),
             "Call": st.column_config.TextColumn(width=58, help="Representation call: Sign, Watch, or Pass"),
@@ -337,7 +338,8 @@ with right:
         m[3].metric("PPG", f"{raw['points_pg']:.1f}")
 
         sections = ["Overview", "Fit & leverage"] + (["Synergy"] if p.get("synergy") else []) + ["Scouting report"]
-        view = st.segmented_control("Section", sections, default="Overview", key=f"view-{pid}",
+        st.session_state.setdefault(f"view-{pid}", "Overview")  # not default=, which can disagree with the browser
+        view = st.segmented_control("Section", sections, key=f"view-{pid}",
                                     label_visibility="collapsed") or "Overview"
 
         # ------------------------------------------------------------ overview
@@ -421,8 +423,9 @@ with right:
             options = {"Offense": "offense", "Defense": "defense",
                        "Play types": "playtypes_offense", "Defensive play types": "playtypes_defense"}
             options = {k: v for k, v in options.items() if syn.get(v)}
-            which = st.segmented_control("Table", list(options), default="Offense", key=f"syn-{pid}",
-                                         label_visibility="collapsed") or "Offense"
+            st.session_state.setdefault(f"syn-{pid}", "Offense" if "Offense" in options else next(iter(options)))
+            which = st.segmented_control("Table", list(options), key=f"syn-{pid}",
+                                         label_visibility="collapsed") or next(iter(options))
             key = options[which]
             st.dataframe(synergy_frame(syn[key], first_col="PLAY TYPE" if key.startswith("playtypes") else "STAT"),
                          hide_index=True, width="stretch")
