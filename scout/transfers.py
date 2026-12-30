@@ -5,7 +5,7 @@ Two halves that are kept apart on purpose:
 build_moves / add_scores   Who moved up, and what ScoutAgent said about him the season BEFORE.
                            Reads who was listed where, never what he did after the move.
 first_seasons              The outcome: his share of the minutes at the new school. It refuses
-                           arrivals in the locked season unless the caller passes open_locked=True.
+                           arrivals in the locked seasons unless the caller passes open_locked=True.
 
 Definitions
   Move up      200+ minutes for a D1 team, then next listed one or two seasons later by a different
@@ -31,6 +31,7 @@ import pandas as pd
 from scout.scoring import score_players
 from scout.sportsdataverse import LOCKED_SEASON, MIN_MINUTES, ProtectedSeasonError, season_pool, team_percentiles
 
+FIRST_LOCKED_ARRIVAL = 2025  # outcomes of 2025 and 2026 arrivals wait for the one final test
 MIN_JUMP = 15.0        # percentile points among D1 teams
 MAX_GAP = 2            # seasons between his last one at the old school and first listing at the new one
 STRAY_SHARE = 0.25     # of a team's games
@@ -144,8 +145,8 @@ def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_lock
     status is "played", "never played" (a real 0), "no box score" or "sat out, then left"
     (both unknown: blank minutes, to be left out and counted).
     """
-    if len(moves) and moves["arrival"].max() >= LOCKED_SEASON and not open_locked:
-        raise ProtectedSeasonError(f"arrivals in {LOCKED_SEASON} are locked until the final test")
+    if len(moves) and moves["arrival"].max() >= FIRST_LOCKED_ARRIVAL and not open_locked:
+        raise ProtectedSeasonError(f"arrivals from {FIRST_LOCKED_ARRIVAL} on are locked until the final test")
     con.register("wanted", moves[["athlete_id", "to_team", "arrival"]].drop_duplicates())
     seen = con.execute(f"""
         with recorded as (select season, team_id, game_id from box group by 1, 2, 3 having max(minutes) > 0),

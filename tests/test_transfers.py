@@ -172,12 +172,14 @@ def test_a_sit_out_season_is_skipped_for_arrivals_through_2020(after) -> None:
 
 
 def test_the_locked_season_stays_closed(tmp_path) -> None:
-    lg = League(range(2024, 2027))
-    lg.play(201, 2025, 2), lg.play(201, 2026, 7), lg.play(202, 2024, 2), lg.play(202, 2025, 7)
+    lg = League(range(2023, 2027))
+    for i, arrival in enumerate((2024, 2025, 2026)):
+        lg.play(201 + i, arrival - 1, 2), lg.play(201 + i, arrival, 7)
     con = lg.connect(tmp_path)
     moves = build_moves(con)[0]
-    assert sorted(moves["arrival"]) == [2025, 2026] and load_listings(con).query("season == 2026")["minutes"].isna().all()
-    with pytest.raises(ProtectedSeasonError, match="locked"):
-        first_seasons(con, moves)
-    assert first_seasons(con, moves[moves["arrival"] < 2026])["minutes_share"].tolist() == [pytest.approx(25 / 40)]
+    assert sorted(moves["arrival"]) == [2024, 2025, 2026] and load_listings(con).query("season == 2026")["minutes"].isna().all()
+    for locked in (moves, moves[moves["arrival"] == 2025], moves[moves["arrival"] == 2026]):
+        with pytest.raises(ProtectedSeasonError, match="locked"):
+            first_seasons(con, locked)
+    assert first_seasons(con, moves[moves["arrival"] == 2024])["minutes_share"].tolist() == [pytest.approx(25 / 40)]
     assert first_seasons(con, moves, open_locked=True)["minutes_share"].notna().all()

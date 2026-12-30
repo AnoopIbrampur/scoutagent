@@ -2,8 +2,10 @@
 
 Two seasons are protected:
   * 2027 is being played now and is saved for a live check. Nothing here will download or open it.
-  * 2026 is the locked test. Its player stats are the outcomes of players who arrived that year,
-    so season_pool refuses it unless the caller passes open_locked=True.
+  * 2026 is half of the locked test. Its player stats are the outcomes of players who arrived that
+    year, so season_pool refuses it unless the caller passes open_locked=True. The other half is
+    2025 arrivals: season_pool allows 2025, because those stats are the inputs for 2026 arrivals,
+    but scout.transfers.first_seasons refuses to compute what 2025 arrivals did.
 
 Files live in data/real/ (gitignored, they name real people). docs/real_data_manifest.csv records
 each file's size, SHA-256 and download date, because the source replaces its files over time.
