@@ -8,6 +8,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from scout import live
 from scout.sportsdataverse import VIEWS, connect, file_name
 
 TEAMS = range(1, 9)      # team 1 is the weakest, 8 the strongest: each step is 12.5 percentile points
@@ -95,3 +96,15 @@ class League:
                 out.register("part", part)
                 out.execute(f"copy part to '{folder / file_name(VIEWS[view], s)}' (format parquet)")
         return connect(folder, self.seasons)
+
+
+def write_live(folder: Path, league: League) -> None:
+    """The five files the live board reads, for a made-up 2027. The shared writer refuses that season."""
+    folder.mkdir(parents=True, exist_ok=True)
+    tables = league.files()
+    box = tables["box"] = tables["box"].assign(game_date=tables["box"]["game_date"].dt.date)  # a plain date, as in the source
+    tables["listing"] = box[["athlete_id", "team_id"]].drop_duplicates().assign(experience_display_value="Junior")
+    con = duckdb.connect()
+    for view, (_, name) in live.FILES.items():
+        con.register("part", tables[view])
+        con.execute(f"copy part to '{folder / name}' (format parquet)")
