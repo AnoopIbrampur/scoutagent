@@ -90,6 +90,7 @@ def show(chips: Callable[..., None], today: date | None = None) -> None:
     st.markdown("<p class='sa-overline'>ScoutAgent live board</p><h1 class='sa-display'>This season's D1 players.</h1>"
                 "<p class='sa-lede'>Real players, scored from this season's box scores. This page and its data stay on this Mac.</p>",
                 unsafe_allow_html=True)
+    st.space("small")
     chips([("Real players", "accent"), (f"Games through {day(board['latest_game'])}", "warn" if age > STALE_DAYS else "good"),
            (f"{len(t):,} players, {board['teams']} teams", "")])
     if age > STALE_DAYS:
@@ -137,8 +138,8 @@ def show(chips: Callable[..., None], today: date | None = None) -> None:
             "School": rows["school"], "Min": rows["minutes"], "Sample": rows["sample"].map({"full": "", "small": "Small"}),
             "Last game": pd.to_datetime(rows["last_game"])})
         number = st.column_config.NumberColumn
-        st.dataframe(table, hide_index=True, width="stretch", height=min(38 + 35 * len(table), 640), column_config={
-            "Name": st.column_config.TextColumn(width=170, pinned=True),
+        st.dataframe(table, hide_index=True, width="stretch", height=min(38 + 35 * len(table), 640), placeholder="", column_config={
+            "Name": st.column_config.TextColumn(width=170),
             "PPG": number(format="%.1f", width=62, help="Points per game this season"),
             "Score": number(format="%.1f", width=64, help="The refitted ScoutAgent score, 0 to 100, frozen before the locked test"),
             "Change": number(f"{board['days']} days", format="%+.1f", width=74,
