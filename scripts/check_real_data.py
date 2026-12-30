@@ -3,9 +3,10 @@
     python -m scripts.fetch_real_data     # once
     python -m scripts.check_real_data
 
-No outcomes are read here. "Arrived" means LISTED by the new team, in any role. The only
-minutes used for a player are from the season before a move, so 2026 minutes are never read
-per player; for 2026 this script only counts how many cells in the whole file are blank.
+No outcomes are computed. "Arrived" means LISTED by the new team, in any role. Player minutes are
+used for the season before a move, and to see whether a listing is blank, through 2024 only, for
+players who never changed teams or were listed for two teams at once. For 2026, minutes are only
+used to count blank cells and to see whether a game has a box score at all.
 
 Prints no names. The 20 cases to check by hand go to data/real/hand_check.csv (gitignored).
 """
@@ -249,6 +250,10 @@ def main() -> None:
     print(f"\n   one id, two people? surname changes in {(surname(moves['name']) != surname(moves['to_name'])).sum()} of {len(moves):,} moves; "
           f"{(moves['athlete_id'].map(span) >= 8).sum()} moves belong to an id spanning 8+ seasons")
 
+    last = listed.groupby("athlete_id")["season"].transform("max")
+    ended = listed[listed["d1"] & (listed["minutes"].fillna(0) >= MIN_PRE_MINUTES) & (listed["season"] == last)]
+    print(f"   players with {MIN_PRE_MINUTES}+ minutes whose id is never listed again after that season: {len(ended):,}")
+
     print("\n2. MOVES UP")
     for k, v in funnel.items():
         print(f"   {k:50s} {v:>6,}")
@@ -258,7 +263,7 @@ def main() -> None:
     count = up["arrival"].value_counts()
     print(f"   2016-2024: {count[count.index.isin(range(2016, 2025))].sum():,}   2025: {count[2025]}   2026: {count[2026]}   "
           f"players: {up['athlete_id'].nunique():,}")
-    print(f"   listed the very next season, arriving 2016-2021: {up[up['arrival'].between(2016, 2021) & (up['gap'] == 1)].shape[0]}")
+    print(f"   listed the very next season, X & (up['gap'] == 1)].shape[0]}")
     value = con.execute(f"select season, player_id::int as athlete_id, team_id::int as team_id, box_bpm from value where season < {LAST}").df()
     print(f"   with a box_bpm the season before: {100 * up.merge(value, how='left', on=['season', 'athlete_id', 'team_id'])['box_bpm'].notna().mean():.1f}%")
 

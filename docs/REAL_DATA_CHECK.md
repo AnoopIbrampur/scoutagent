@@ -1,8 +1,8 @@
 # Can ScoutAgent be tested on real transfers?
 
-**Go.** All three stop conditions pass. One rule has to be fixed in the test plan first: how to treat players who had to sit out a year.
+**Go.** All three stop conditions pass. Two rules need a decision before the transfer table is built, mainly how to treat players who had to sit out a year.
 
-Checked 2026-12-30 on seasons 2014 to 2026 (a season is named for the year it ends). No outcomes were computed. "Arrived" means listed by the new team, whether or not he played. To test whether listings can be trusted, the script does check for blank minutes in two groups, through 2024 only: players who never changed teams, and players listed for two teams at once.
+Checked 2026-12-30 on seasons 2014 to 2026 (named for the year they end). No outcomes were computed: "arrived" means listed by the new team, whether or not he played.
 
 | Stop if | Result | |
 |---|---|---|
@@ -10,45 +10,53 @@ Checked 2026-12-30 on seasons 2014 to 2026 (a season is named for the year it en
 | fewer than 1,000 moves up arrive in 2016 to 2024 | 1,361 | pass |
 | fewer than 250 arrive in 2026 | 458 | pass |
 
-A move up is a player with 200+ minutes for a D1 team who is next listed, one or two seasons later, by a D1 team rated at least 15 percentile points higher. Both ratings are from the season before the move.
+A move up: 200+ minutes for a D1 team, then next listed, one or two seasons later, by a D1 team rated at least 15 percentile points higher. Both ratings are from the season before the move.
 
 ## The five questions
 
-**1. Do player ids survive a transfer?** Yes. 5,901 D1-to-D1 transfers kept their id. Another 38 players vanished and came back under a new id with the same name and hometown, and allowing for blank hometowns makes that about 44. The reverse error is rare: the surname changes in 2 of the 5,901. In 20 cases checked by hand, all 10 same-id moves were consistent. Of 10 same-name, new-id pairs, 1 was the same person, 6 were different people and 3 were unclear. That check used only the source's own bio data, so it isn't outside proof.
+**1. Do ids survive a transfer?** Yes. Of about 18,100 players with 200+ minutes who left a D1 team, 6,243 reappear elsewhere under the same id, 5,901 of them at another D1 team. About 44 more came back to D1 under a new id, judging by name and hometown. In 20 cases checked by hand, all 10 same-id moves were consistent. Of 10 same-name, new-id pairs, 1 was the same person, 6 were not, and 3 were unclear. This used only the source's own bio data, so it isn't outside proof.
 
-**2. How many moves up are there?** 2,272, by 2,156 players.
+**2. How many moves up?** 2,272, by 2,156 players.
 
 | Arrival | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Moves up | 61 | 78 | 75 | 104 | 103 | 130 | 131 | 195 | 245 | 300 | 392 | 458 |
 
-Left out: 109 players listed for two teams in one season, 233 who went to a non-D1 team, and 21 where a team had no D1 rating the season before.
-
-**3. Do the files match their documentation?** Every documented column is there in all 78 files. Differences that matter:
-- The game rosters add almost nobody. Players who never played are already in the box scores.
-- Team ratings cover 490 to 730 teams a season, so percentiles must be ranked among D1 teams only.
+**3. Do the files match their documentation?** Every documented column is there in all 78 files. What differs:
+- Game rosters add almost nobody. Players who never played are already in the box scores.
+- Ratings cover 490 to 730 teams a season, so rank percentiles among D1 teams only.
 - `box_bpm` was fitted on 2025 and 2026, so that baseline has already seen the locked season.
-- The bio file has one position label per player, not one per season. Of the moves up, 24 have no usable position and 30 have no height.
-- Players are sometimes listed, usually for one game, by a team they weren't playing for. Only 2 of the 2,272 moves up look like this.
+- Positions are mostly G, F and C, but a few are PG, SG, SF, PF, G-F, F-C, ATH or NA. Of the moves up, 24 have no usable position and 30 have no height.
+- Some players are listed, usually for one game, by a team they weren't playing for. Only 2 moves up look like this.
 
-**4. Is there usable non-D1 data?** No. Only one non-D1 team has 20 or more games in any season (21, in 2021). A D2-to-D1 test isn't possible with this source.
+**4. Any usable non-D1 data?** No. One non-D1 team has 20+ games in one season (21, in 2021), so D2-to-D1 can't be tested here.
 
-**5. How complete is each season?** Box scores cover 99.3% to 100% of the games counted in the ratings, which come from the same publisher. All of Eastern Washington's 2017 games are missing. Minutes are blank in 34% to 39% of rows, nearly all marked as not playing; under 0.8% have no minutes and no such mark. **2021:** 347 of 357 D1 teams have games, with a median of 24 instead of about 32.
+**5. How complete is each season?** Box scores cover at least 99.3% of the games counted in the ratings, which come from the same publisher. Eastern Washington's 2017 games are all missing. Minutes are blank in 34% to 39% of rows, nearly all marked as not playing. **2021:** 347 of 357 D1 teams have games, with a median of 24 instead of about 32.
 
-## To settle in the test plan
+## To decide before the table is built
 
-1. **Sit-out years.** Before 2021-22 many transfers had to sit out a year, and this source lists players who aren't playing. 545 of the 621 moves up arriving in 2016 to 2021 were listed the very next season. An unknown share were sitting out, and the draft rules would score them as 0 minutes. Suggested rule for those arrivals: if he has no minutes all season, use his next season at that school, or mark him unknown if there isn't one. Also report the result on 2022 and later alone. Without those 545, 2016 to 2024 would have 816 moves up, under the 1,000 limit.
-2. **What to lock.** With 458 players, a true edge smaller than roughly 0.07 to 0.12 in rank correlation would usually be missed (a rough simulation, not part of the script). Locking 2025 and 2026 together (850) lowers that to about 0.05 to 0.09. This has to be decided before any outcome is opened.
-3. **Shot attempts.** The shipped score estimates them, and the real data has them. Suggested: keep the estimate for the shipped score and use real attempts in the refitted one.
-4. **Two teams in one season.** Suggested: ignore a listing that covers under a quarter of a team's games, and leave out anyone still on two teams.
+1. **Sit-out years.** Until December 2020, many transfers had to sit out a year, and this source lists players who aren't playing. Of the 490 moves up arriving in 2016 to 2020, 425 were listed the very next season. An unknown share were sitting out, and the draft rules score them as 0 minutes. Without those 425, 2016 to 2024 would have 936, just under the limit.
+   *Suggested, for those arrivals only:* if he has no minutes all season, use his next season at that school, or mark him unknown. This changes the rule that anyone who never played counts as 0, and it also excuses eligible players who never got in a game. So report 2021 and later on their own too. Some second-time transfers also sat out until December 2023.
+2. **Two teams in one season** (109 players, left out above). *Suggested:* ignore a listing covering under a quarter of a team's games, and leave out anyone still on two teams.
+
+## To decide in the test plan
+
+3. **What to lock.** *Suggested:* 2026 alone, as planned, with 2025 as the check season. A rough simulation, not in the script, shows what each choice can detect as a gap in rank correlation:
+
+   | Locked | Caught about 80% of the time | Usually missed if smaller than |
+   |---|---|---|
+   | 2026 (458) | 0.07 to 0.12 | 0.05 to 0.085 |
+   | 2025 and 2026 (850) | 0.05 to 0.09 | 0.035 to 0.065 |
+
+4. **Shot attempts.** *Suggested:* the shipped score keeps its estimate, and the refitted score uses real attempts.
 
 ## Check it yourself
 
 ```bash
-.venv/bin/python -m scripts.fetch_real_data    # 94 MB into data/real/, checked against the published SHA-256
-.venv/bin/python -m scripts.check_real_data    # prints every count above, in a few seconds
+.venv/bin/python -m scripts.fetch_real_data    # 94 MB, checked against the published SHA-256
+.venv/bin/python -m scripts.check_real_data    # prints the counts above in a few seconds
 ```
 
-The 20 hand-checked cases are written to `data/real/hand_check.csv`, which is not committed because it names real people. File checksums are in [real_data_manifest.csv](real_data_manifest.csv).
+The 20 hand-checked cases go to `data/real/hand_check.csv`, which isn't committed because it names real people. To test whether listings can be trusted, the script also looks for blank minutes, through 2024 only, among players who never changed teams or were listed for two at once.
 
-Data: [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data/releases) (sportsdataverse.org), CC BY 4.0. The underlying data comes from ESPN and the NCAA, whose own terms still apply. Commercial use is not cleared.
+Data: [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data/releases) (sportsdataverse.org), CC BY 4.0. The underlying data comes from ESPN and the NCAA, whose own terms still apply. Commercial use is not cleared. Eligibility dates: [NCAA, December 2020](https://www.ncaa.org/news/2020/12/16/di-council-grants-waiver-to-allow-transfer-student-athletes-to-compete-immediately.aspx) and [CBS Sports, December 2023](https://www.cbssports.com/college-football/news/judge-issues-restraining-order-against-ncaa-temporarily-granting-eligibility-for-multi-time-transfers/).
