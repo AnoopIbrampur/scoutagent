@@ -15,7 +15,7 @@ import pytest
 from scout.config import PROJECT_ROOT
 from scout.sportsdataverse import REAL_DIR
 from scripts import real_page
-from scripts.export_static import INDEX_COLUMNS, export, split_fact, synergy_cell
+from scripts.export_static import INDEX_COLUMNS, add_version, export, split_fact, synergy_cell
 
 
 @pytest.fixture(scope="module")
@@ -68,6 +68,23 @@ def test_page_search_matches_python(site) -> None:
     run = subprocess.run(["node", "--test", "tests/web/parity.test.mjs"], cwd=PROJECT_ROOT, env=env,
                          capture_output=True, text=True)
     assert run.returncode == 0, run.stdout[-3000:]
+
+
+def test_every_file_link_carries_the_same_version(site) -> None:
+    pages = {p.name: p.read_text() for p in (site / "site").glob("*.html")}
+    links = [link for text in pages.values() for link in re.findall(r'(?:href|src)="((?!https?:|data:|#)[^"]+\.(?:css|js|json)[^"]*)"', text)]
+    links += re.findall(r'from "\./([^"]+)"', (site / "site/app.js").read_text())
+    assert len(links) == 6 and len({link.partition("?v=")[2] for link in links}) == 1 and all("?v=" in link for link in links)
+    assert all((site / "site" / link.partition("?")[0]).is_file() for link in links)
+    assert "fetch(path + version)" in (site / "site/app.js").read_text()
+
+
+def test_the_version_changes_with_any_file(tmp_path) -> None:
+    def build(folder, styles: str) -> str:
+        shutil.copytree(PROJECT_ROOT / "web", folder)
+        (folder / "style.css").write_text(styles)
+        return add_version(folder)
+    assert build(tmp_path / "a", "a") == build(tmp_path / "b", "a") != build(tmp_path / "c", "b")
 
 
 # --------------------------------------------------------------------------- the real-player test page
@@ -135,10 +152,8 @@ def test_the_name_scan_finds_a_planted_name(tmp_path) -> None:
 
 @pytest.mark.skipif(not list(REAL_DIR.glob("player_box_*.parquet")), reason="needs the real rosters, which stay on one Mac")
 def test_no_real_player_name_reaches_the_site(site) -> None:
-    from scripts.generate_seed_data import generate_players
     files = [str(f) for f in [*REAL_DIR.glob("player_box_*.parquet"), *REAL_DIR.glob("live/current/player_box_*.parquet")]]
     names = {n.strip().rstrip(".") for (n,) in duckdb.sql(
         f"select distinct athlete_display_name from read_parquet({files}, union_by_name=true) where athlete_display_name is not null").fetchall()}
     names = {n for n in names if " " in n and all(re.search(r"[^\W\d_]", w) for w in n.split())}  # the source has fillers like "3 3"
-    names -= set(generate_players()[0]["name"])  # a made-up name can match someone by chance
     assert len(names) > 50_000 and real_names_in(site / "site", names) == {}

@@ -26,8 +26,10 @@ function el(tag, props = {}, ...kids) {
 }
 const chip = (text, tone = "") => el("span", { class: `chip ${tone}` }, text);
 
+// The build adds ?v=... to every link, so a browser never mixes files from two versions of the site.
+const version = new URL(import.meta.url).search;
 async function getJSON(path) {
-  const r = await fetch(path);
+  const r = await fetch(path + version);
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
 }

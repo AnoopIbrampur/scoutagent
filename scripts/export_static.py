@@ -26,8 +26,10 @@ import os
 os.environ["ANTHROPIC_API_KEY"] = ""  # before scout.config loads .env: no paid calls from a build
 
 import argparse  # noqa: E402
+import hashlib  # noqa: E402
 import itertools  # noqa: E402
 import json  # noqa: E402
+import re  # noqa: E402
 import shutil  # noqa: E402
 import tempfile  # noqa: E402
 from concurrent.futures import ProcessPoolExecutor  # noqa: E402
@@ -240,6 +242,21 @@ def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
 
 
+def add_version(out: Path) -> str:
+    """Put ?v=<hash of the whole site> on the page's own files, so an update never meets a saved old copy.
+
+    GitHub Pages lets browsers keep files for ten minutes. Without this, a new page can load with
+    yesterday's styles. app.js passes the same version on to every data file it asks for.
+    """
+    files = sorted(f for f in out.rglob("*") if f.is_file())
+    version = hashlib.sha256(b"".join(f.relative_to(out).as_posix().encode() + f.read_bytes() for f in files)).hexdigest()[:10]
+    for page in out.glob("*.html"):
+        page.write_text(re.sub(r'((?:href|src)="(?:style\.css|search\.js|app\.js|data/index\.json))"', rf'\1?v={version}"', page.read_text()))
+    script = out / "app.js"
+    script.write_text(script.read_text().replace('from "./search.js"', f'from "./search.js?v={version}"'))
+    return version
+
+
 def export(out: Path = OUT_DIR, parity: Path | None = None, limit: int | None = None, workers: int = WORKERS) -> int:
     """Build the site into `out`. `limit` writes only that many player files (for tests)."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -263,6 +280,7 @@ def export(out: Path = OUT_DIR, parity: Path | None = None, limit: int | None = 
             list(pool.map(_write_player, [(i, str(players_dir)) for i in ids], chunksize=10))
             if cases:
                 cases.result()
+    add_version(out)
     return len(ids)
 
 
