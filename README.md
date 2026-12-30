@@ -4,7 +4,7 @@ ScoutAgent searches college basketball players in plain English and scores how t
 
 ## What the real test found
 
-**The score did not beat points per game.** I took 860 real players who moved to a stronger D1 program in 2025 or 2026, scored each one on the season before he moved, and checked who earned minutes. The rules, the weights and the number to beat were fixed before I looked at any outcome, and the test ran once.
+**The score did not beat points per game.** I took 860 real players who moved to a stronger D1 program in 2025 or 2026, scored each one on the season before he moved, and checked who earned minutes. The new weights and the number to beat came from earlier moves, 2016 to 2024. Those and the rules were fixed before I opened any 2025 or 2026 outcome, and the test ran once.
 
 | Top quarter by | Became rotation players |
 |---|---|
