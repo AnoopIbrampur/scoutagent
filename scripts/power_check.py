@@ -17,11 +17,11 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
-from scout.scoring import score_players
-from scout.sportsdataverse import connect, season_pool
+from scout.move_up_test import load_pools, score_moves
+from scout.sportsdataverse import connect
 from scout.transfers import build_moves, strength_groups
 
-BASELINES = {"minutes_share": "pre-move minutes share", "points_pg": "points per game", "box_bpm": "box_bpm"}
+BASELINES = {"pre_minutes_share": "pre-move minutes share", "points_pg": "points per game", "box_bpm": "box_bpm"}
 EDGES = [0.0, 0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16]
 BASELINE_RHO, REPS, SEED = 0.3, 4000, 1
 
@@ -30,16 +30,8 @@ def pre_move_table(con) -> pd.DataFrame:
     """Every 2025 and 2026 arrival with the shipped score and the baselines, all from before the move."""
     moves, _ = build_moves(con)
     moves = moves[moves["arrival"] >= 2025].assign(group=strength_groups)
-    parts = []
-    for s in sorted(int(x) for x in moves["season"].unique()):
-        p = score_players(season_pool(con, s))
-        games = con.execute("""select team_id, count(*) as n from (select team_id, game_id from box where season = ?
-                               group by 1, 2 having max(minutes) > 0) group by 1""", [s]).df().set_index("team_id")["n"]
-        value = con.execute("""select player_id::bigint as athlete_id, team_id::int as team_id, box_bpm
-                               from value where season = ?""", [s]).df()
-        p["minutes_share"] = p["season_minutes"] / (40 * p["team_id"].map(games))
-        parts.append(p.merge(value, on=["athlete_id", "team_id"])[["player_id", "translation_score", *BASELINES]])
-    return moves.merge(pd.concat(parts), on="player_id").dropna(subset=["translation_score", *BASELINES])
+    pre = score_moves(load_pools(con, moves["season"].unique()), moves)
+    return moves.join(pre[["translation_score", *BASELINES]]).dropna(subset=["translation_score", *BASELINES])
 
 
 def ranks(x: np.ndarray) -> np.ndarray:
