@@ -143,6 +143,10 @@ The code will refuse to compute an outcome for a locked arrival without an expli
 - **2016 to 2019** has no refitted score to report, because every year needs earlier years to fit on. The refitted score is shown for 2020 alone and for 2021 to 2024.
 - **A group where everyone is tied** has nothing to rank, so it is skipped.
 
+**2026-12-30, the baseline to beat is points per game,** the best of the four on 2016 to 2024 (0.345). Named before the locked test, as required above.
+
+**2026-12-30, frozen for the locked test** in `docs/real_test_freeze.json`: the refitted weights, conference slope 0.30, *k* = 0, the baseline, and fingerprints of the code, data manifest and list of moves (choices `e0d95d1f...`). The locked run stops if any of them changes. Development results are in `docs/REAL_DEVELOPMENT.md`. The locked run waits for Anoop's yes.
+
 **2026-12-30, a later step: a live board for the current season.** Asked for by Anoop with his approval. It is built after Phase 3 and before the public page. It changes nothing above, including the locked run.
 
 - **Freeze first.** The 2027 live check must be finished: players scored from their 2026 stats, with the file's hash and the scoring rule committed. Only then are 2027 files unblocked, and only for this board. No weight changes using 2027 data until that check has been scored.
