@@ -2,7 +2,7 @@
 
 **Go.** All three stop conditions pass. One rule has to be fixed in the test plan first: how to treat players who had to sit out a year.
 
-Checked 2026-12-30 on seasons 2014 to 2026 (a season is named for the year it ends). No outcomes were computed. "Arrived" means listed by the new team; nothing about what a player did there was read.
+Checked 2026-12-30 on seasons 2014 to 2026 (a season is named for the year it ends). No outcomes were computed. "Arrived" means listed by the new team, whether or not he played. To test whether listings can be trusted, the script does check for blank minutes in two groups, through 2024 only: players who never changed teams, and players listed for two teams at once.
 
 | Stop if | Result | |
 |---|---|---|

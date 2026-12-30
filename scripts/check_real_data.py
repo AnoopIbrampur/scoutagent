@@ -40,7 +40,7 @@ def connect() -> duckdb.DuckDBPyConnection:
 
 
 def clean_name(name: str) -> str:
-    """'José Pérez Jr.' -> 'jose perez', so spelling differences don't hide a match."""
+    """Lowercase, no accents, punctuation or Jr./III, so spelling differences don't hide a match."""
     s = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode().lower()
     s = re.sub(r"[^a-z ]", "", s.replace("-", " "))
     return " ".join(w for w in s.split() if w not in {"jr", "sr", "ii", "iii", "iv", "v"})
