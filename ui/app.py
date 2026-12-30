@@ -247,8 +247,8 @@ if live_board.has_board():
 st.markdown(
     "<p class='sa-overline'>ScoutAgent</p>"
     "<h1 class='sa-display'>Find the players attention missed.</h1>"
-    "<p class='sa-lede'>Built for player representation. Describe who you need, and ScoutAgent finds "
-    "small-school players whose production should translate to D1, says whether to sign them, and shows "
+    "<p class='sa-lede'>Built for player representation. Describe who you need, and ScoutAgent ranks "
+    "small-school players by how their stats might translate to D1, makes a sign, watch or pass call, and shows "
     "where they'd fit.</p>",
     unsafe_allow_html=True,
 )
@@ -321,7 +321,7 @@ with left:
             "Level": st.column_config.TextColumn(width=66),
             "Ht": st.column_config.TextColumn(width=50),
             "Translation": st.column_config.NumberColumn("Transl.", format="%.1f", width=62,
-                                                         help="Translation: would his production hold up at D1? 0–100"),
+                                                         help="Translation: his adjusted stats against D1 players at his position, 0–100"),
             "Underrated": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.1f", width=118,
                                                           help="Translation minus attention, rescaled 0–100"),
         },
@@ -355,7 +355,7 @@ with right:
             tone = {"Sign": "good", "Watch": "", "Pass": "warn"}[ag["call"]]
             chips([(f"Call: {ag['call']}", tone), (ag["call_reason"], "")])
         m = st.columns(4)
-        m[0].metric("Translation", f"{s['translation_score']:.1f}", help="Would his production hold up at D1? 0–100")
+        m[0].metric("Translation", f"{s['translation_score']:.1f}", help="His adjusted stats against D1 players at his position, 0–100")
         m[1].metric("Underrated", fmt_score(s["underrated_score"]),
                     help=("No attention data for this player" if s["underrated_score"] is None else
                           f"Translation {s['translation_score']:.1f} − Attention {s['attention_score']:.1f}, rescaled 0–100. "
