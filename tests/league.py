@@ -1,0 +1,82 @@
+"""A small made-up league written in the same file layout as the real data. No real names, no network."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import duckdb
+import numpy as np
+import pandas as pd
+
+from scout.sportsdataverse import VIEWS, connect, file_name
+
+TEAMS = range(1, 9)      # team 1 is the weakest, 8 the strongest: each step is 12.5 percentile points
+NON_D1 = 99
+GAMES = 10
+BOX_STATS = ["field_goals_made", "field_goals_attempted", "three_point_field_goals_made",
+             "three_point_field_goals_attempted", "free_throws_made", "free_throws_attempted",
+             "rebounds", "assists", "steals", "blocks", "turnovers", "points"]
+
+
+class League:
+    """Eight D1 teams in four conferences, eight regulars each, ten games a season."""
+
+    def __init__(self, seasons: range, seed: int = 0) -> None:
+        self.seasons, self.rng = seasons, np.random.default_rng(seed)
+        self.box: list[dict] = []
+        self.roster: list[dict] = []
+        self.bio: dict[int, dict] = {}
+        self.no_box: set[tuple[int, int, int]] = set()  # (season, team, game) without recorded minutes
+        for s in seasons:
+            for t in TEAMS:
+                for i in range(8):
+                    self.play(1000 * t + i, s, t)
+
+    def play(self, athlete: int, season: int, team: int, minutes: float | None = 25.0,
+             games: range = range(GAMES), label: str | None = None) -> None:
+        """List a player in games for a team. minutes=None: on the bench, never played."""
+        label = label or ["G", "G", "G", "G", "F", "F", "F", "C"][athlete % 8]
+        self.bio.setdefault(athlete, {"position_abbreviation": label, "height": 70.0 + athlete % 12})
+        for g in games:
+            row = {"season": season, "game_id": season * 10_000 + team * 100 + g, "team_id": team,
+                   "athlete_id": athlete, "athlete_display_name": f"Player {athlete}",
+                   "team_display_name": f"Team {team}", "athlete_position_abbreviation": label,
+                   "game_date": pd.Timestamp(season - 1, 11, 10) + pd.Timedelta(days=7 * g),
+                   "did_not_play": minutes is None, "minutes": minutes}
+            r = self.rng
+            two, three, ft = r.integers(0, 6), r.integers(0, 3), r.integers(0, 4)
+            stats = [two + three, two + three + r.integers(1, 7), three, three + r.integers(0, 3), ft, ft + r.integers(0, 2),
+                     r.integers(0, 9), r.integers(0, 7), r.integers(0, 3), r.integers(0, 3), r.integers(0, 4),
+                     2 * two + 3 * three + ft]
+            row |= dict(zip(BOX_STATS, stats if minutes is not None else [None] * len(BOX_STATS)))
+            self.box.append(row)
+
+    def files(self) -> dict[str, pd.DataFrame]:
+        """One table per file type, all seasons together."""
+        box = pd.DataFrame(self.box)
+        lost = pd.Series([(s, t, g % 100) in self.no_box for s, t, g in zip(box["season"], box["team_id"], box["game_id"])])
+        box.loc[lost, ["minutes", *BOX_STATS]] = np.nan
+        box.loc[lost, "did_not_play"] = True
+        roster = pd.concat([box[["season", "game_id", "team_id", "athlete_id", "athlete_display_name"]], pd.DataFrame(self.roster)])
+        teams = pd.DataFrame([(s, str(t)) for s in self.seasons for t in TEAMS], columns=["season", "team_id"])
+        n = teams["team_id"].astype(int)
+        return {
+            "box": box, "roster": roster,
+            "core": pd.DataFrame([{"season": s, "athlete_id": a, **b} for s in self.seasons for a, b in self.bio.items()]),
+            "value": pd.DataFrame({"season": list(self.seasons), "player_id": "1", "team_id": "1", "min": 1.0, "box_bpm": 0.0}),
+            "rating": pd.concat([teams.assign(adj_em=n * 3.0, rank=9 - n, games=GAMES),
+                                 pd.DataFrame({"season": list(self.seasons), "team_id": str(NON_D1), "adj_em": 99.0, "rank": 1, "games": 1})]),
+            "grp": teams.assign(team_name="Team " + teams["team_id"], subdivision_id="mbb:d1",
+                                conference_id="mbb:conf" + ((n + 1) // 2).astype(str)),
+        }
+
+    def connect(self, folder: Path, files: dict[str, pd.DataFrame] | None = None) -> duckdb.DuckDBPyConnection:
+        """Write one parquet file per type and season, then open them the way the real ones are opened."""
+        folder.mkdir(parents=True, exist_ok=True)
+        out = duckdb.connect()
+        for view, table in (files or self.files()).items():
+            for s in self.seasons:
+                part = table[table["season"] == s]
+                out.register("part", part)
+                out.execute(f"copy part to '{folder / file_name(VIEWS[view], s)}' (format parquet)")
+        return connect(folder, self.seasons)

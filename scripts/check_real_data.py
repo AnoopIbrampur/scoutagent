@@ -19,25 +19,13 @@ import unicodedata
 import duckdb
 import pandas as pd
 
-from scripts.fetch_real_data import FILES, REAL_DIR, SEASONS
+from scout.sportsdataverse import FILES, REAL_DIR, SEASONS, connect, team_percentiles
 
 FIRST, LAST = min(SEASONS), max(SEASONS)
 MIN_PRE_MINUTES = 200
 MIN_JUMP = 15.0  # percentile points among D1 teams
 REAL_GAP = (1, 2)      # a transfer shows up again one or two seasons later
 FAR_GAPS = [(4, 8), (-10, -7)]  # too far apart to be the same career: measures matches that are just luck
-
-
-def connect() -> duckdb.DuckDBPyConnection:
-    """In-memory DuckDB with one view per file type. team_id is text in some files: cast it."""
-    con = duckdb.connect()
-    con.execute("set memory_limit='2GB'; set threads=4")
-    for view, stem in [("box", "player_box"), ("roster", "game_rosters"), ("core", "player_core"),
-                       ("value", "mbb_player_value"), ("rating", "mbb_ratings"),
-                       ("grp", "mbb_team_group_seasons")]:
-        files = [str(REAL_DIR / f"{stem}_{s}.parquet") for s in SEASONS]
-        con.execute(f"create view {view} as select * from read_parquet({files}, union_by_name=true)")
-    return con
 
 
 def clean_name(name: str) -> str:
@@ -65,14 +53,6 @@ def load_listings(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     mins = con.execute("select season, athlete_id, team_id, sum(minutes) as minutes from box "
                        f"where season < {LAST} group by 1, 2, 3").df()
     return df.merge(mins, how="left", on=["season", "athlete_id", "team_id"])
-
-
-def load_ratings(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
-    """Percentile (0-100) of each team's rating among that season's D1 teams only."""
-    r = con.execute("""select r.season, r.team_id::int as team_id, r.adj_em from rating r
-                       join grp g on g.season = r.season and g.team_id = r.team_id and g.subdivision_id = 'mbb:d1'""").df()
-    r["pctile"] = r.groupby("season")["adj_em"].rank(pct=True) * 100
-    return r[["season", "team_id", "pctile"]]
 
 
 def find_moves(listed: pd.DataFrame, ratings: pd.DataFrame, min_minutes: float = MIN_PRE_MINUTES) -> tuple[pd.DataFrame, dict]:
@@ -236,7 +216,7 @@ def write_hand_check(con: duckdb.DuckDBPyConnection, listed: pd.DataFrame, bio: 
 def main() -> None:
     """Print every count used in the note."""
     con = connect()
-    listed, ratings = load_listings(con), load_ratings(con)
+    listed, ratings = load_listings(con), team_percentiles(con)
     bio = con.execute("""select athlete_id::int as athlete_id, max(height) as height, max(position_abbreviation) as position,
                          max(birth_city || ', ' || coalesce(birth_state, birth_country, '')) as town from core group by 1 order by 1""").df()
     moves, funnel = find_moves(listed, ratings)
