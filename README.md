@@ -170,7 +170,7 @@ Both paths call the same code in `scout/service.py`, so they return the same res
 
 ### The private live board
 
-The local app can also show this season's real D1 players. It isn't in the hosted demo or the web page: it needs data that never enters this repo, and the app hides it unless it only answers to your own computer.
+The local app can also show this season's real D1 players. It isn't on the web page: it needs data that never enters this repo, and the app hides it unless it only answers to your own computer.
 
 ```bash
 .venv/bin/python -m scripts.refresh_live_board                    # checks the source at most once a day
