@@ -26,6 +26,8 @@ FREEZE = PROJECT_ROOT / "docs" / "real_test_freeze.json"
 SCORES = REAL_DIR / "locked_scores.csv"
 SCORES_HASH = PROJECT_ROOT / "docs" / "locked_scores.sha256"
 RESULT = PROJECT_ROOT / "docs" / "real_test_result.json"
+OUTCOMES = REAL_DIR / "locked_outcomes.csv"
+CHOICES = ("baseline", "slope", "k", "weights")  # what development decided
 CODE = ["scout/config.py", "scout/scoring.py", "scout/data_sources.py", "scout/sportsdataverse.py", "scout/transfers.py",
         "scout/move_up_test.py", "scripts/locked_test.py", "docs/real_data_manifest.csv"]
 
@@ -38,6 +40,11 @@ def sha(data: bytes) -> str:
 def moves_hash(moves: pd.DataFrame) -> str:
     """Fingerprint of who moved where, without names."""
     return sha(moves[["player_id", "arrival", "to_team", "from_pct", "to_pct"]].round(6).to_csv(index=False).encode())
+
+
+def choices_hash(frozen: dict) -> str:
+    """Fingerprint of everything development decided, so none of it can change unnoticed."""
+    return sha(json.dumps({c: frozen[c] for c in CHOICES}, sort_keys=True).encode())
 
 
 def current_hashes(moves: pd.DataFrame) -> dict[str, str]:
@@ -56,8 +63,9 @@ def check_freeze(frozen: dict, moves: pd.DataFrame) -> None:
     """Stop unless everything is exactly as it was frozen."""
     now = current_hashes(moves)
     wrong = [name for name, h in frozen["hashes"].items() if now.get(name) != h] + changed_data()
-    if wrong or sha(json.dumps(frozen["weights"], sort_keys=True).encode()) != frozen["weights_sha256"]:
-        raise SystemExit(f"Not the frozen version, so nothing was run. Changed: {wrong or ['weights']}")
+    wrong += ["baseline, slope, k or weights"] if choices_hash(frozen) != frozen["choices_sha256"] else []
+    if wrong or set(frozen["hashes"]) != set(now):
+        raise SystemExit(f"Not the frozen version, so nothing was run. Changed: {wrong or ['list of frozen files']}")
 
 
 def locked_scores(con, moves: pd.DataFrame, frozen: dict) -> pd.DataFrame:
@@ -96,14 +104,14 @@ def main() -> None:
         print(f"saved scores for {len(moves)} locked arrivals. Commit {SCORES_HASH.name} before opening the outcomes.")
         return
 
-    if RESULT.exists():
-        raise SystemExit("The locked test has already been run. A second run needs a written reason in the plan.")
+    if RESULT.exists() or OUTCOMES.exists():  # the outcomes file is written first, so a crash counts as a run
+        raise SystemExit("The locked outcomes have already been opened. A second run needs a written reason in the plan.")
     if sha(SCORES.read_bytes()) != SCORES_HASH.read_text().strip():
         raise SystemExit("The saved scores don't match their committed hash, so nothing was opened.")
     t = first_seasons(con, moves, open_locked=True)
     t = pd.read_csv(SCORES).merge(t[["player_id", "outcome_season", "status", "minutes_share"]], on="player_id", validate="one_to_one")
     status = t["status"].value_counts().to_dict()
-    t.to_csv(REAL_DIR / "locked_outcomes.csv", index=False)
+    t.to_csv(OUTCOMES, index=False)
     t, left_out = keep_known(t)
     baseline, scores = frozen["baseline"], ["refitted", "shipped", *BASELINES]
     print(f"{len(moves)} arrivals: {status}. Left out: {left_out}")

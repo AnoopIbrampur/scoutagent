@@ -181,10 +181,9 @@ def test_an_average_conference_counts_as_one_at_every_slope(slope) -> None:
 
 def test_the_whole_run_from_development_to_the_locked_test(league, tmp_path, monkeypatch, capsys) -> None:
     folder, con = league
-    for name in ("FREEZE", "SCORES", "SCORES_HASH", "RESULT"):
+    for name in ("FREEZE", "SCORES", "SCORES_HASH", "RESULT", "OUTCOMES"):
         monkeypatch.setattr(locked_test, name, tmp_path / name.lower())
     monkeypatch.setattr(develop_score, "FREEZE", tmp_path / "freeze")
-    monkeypatch.setattr(locked_test, "REAL_DIR", tmp_path)
     opened = []
 
     def fake_connect(seasons=range(2015, 2027)):
@@ -221,17 +220,28 @@ def test_the_whole_run_from_development_to_the_locked_test(league, tmp_path, mon
     (tmp_path / "scores").write_text(saved)
 
     for broken in ({**frozen, "hashes": {**frozen["hashes"], "scout/scoring.py": "x"}},
+                   {**frozen, "hashes": {k: h for k, h in frozen["hashes"].items() if k != "scout/scoring.py"}},
+                   {**frozen, "baseline": "no_conference"}, {**frozen, "slope": 0.45}, {**frozen, "k": 999},
                    {**frozen, "weights": {**frozen["weights"], "C": frozen["weights"]["C"] | {"ts_pct": 0.9}}}):
         (tmp_path / "freeze").write_text(json.dumps(broken))
         with pytest.raises(SystemExit, match="Not the frozen version"):
             run(locked_test, "--open-locked")
     (tmp_path / "freeze").write_text(json.dumps(frozen))
 
+    monkeypatch.setattr(locked_test, "report", lambda *a: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        run(locked_test, "--open-locked")
+    monkeypatch.setattr(locked_test, "report", mt.report)
+    with pytest.raises(SystemExit, match="already been opened"):
+        run(locked_test, "--open-locked")  # a crash after opening the outcomes still counts as the one run
+    (tmp_path / "outcomes").unlink()
+
     text = run(locked_test, "--open-locked")
     assert "RESULT: the refitted score" in text and "Player" not in text
     result = json.loads((tmp_path / "result").read_text())
     assert result["arrivals"] == 48 and ("beat" in result["verdict"])
-    with pytest.raises(SystemExit, match="already been run"):
+    (tmp_path / "outcomes").unlink()
+    with pytest.raises(SystemExit, match="already been opened"):
         run(locked_test, "--open-locked")
 
 

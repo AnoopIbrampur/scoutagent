@@ -19,7 +19,7 @@ from scout.move_up_test import (BASELINES, CHECK_YEARS, DEVELOP, SLOPES, STATS, 
                                 rolling_scores, score_moves, show)
 from scout.sportsdataverse import SEASONS, connect
 from scout.transfers import build_moves, first_seasons
-from scripts.locked_test import FREEZE, changed_data, current_hashes, sha
+from scripts.locked_test import FREEZE, changed_data, choices_hash, current_hashes
 
 
 def main() -> None:
@@ -92,9 +92,8 @@ def main() -> None:
         all_moves, _ = build_moves(connect())
         same = all_moves[all_moves["arrival"].isin(DEVELOP)].reset_index(drop=True)
         pd.testing.assert_frame_equal(same, moves)  # leaving the locked files closed changed nothing
-        FREEZE.write_text(json.dumps({
-            "baseline": baseline, "slope": slope, "k": k, "weights": weights,
-            "weights_sha256": sha(json.dumps(weights, sort_keys=True).encode()), "hashes": current_hashes(all_moves)}, indent=1) + "\n")
+        chosen = {"baseline": baseline, "slope": slope, "k": k, "weights": weights}
+        FREEZE.write_text(json.dumps(chosen | {"choices_sha256": choices_hash(chosen), "hashes": current_hashes(all_moves)}, indent=1) + "\n")
         print(f"\nwrote {FREEZE.name}")
 
 
