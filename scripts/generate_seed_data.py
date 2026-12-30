@@ -129,12 +129,24 @@ def build_schools(rng: np.random.Generator) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+# The random draw gave these rows a name that a real college player also has, so they get a surname
+# used nowhere else. tests/test_export_static.py looks for new matches where the real data is available.
+NEW_SURNAMES = {
+    41: "Ashgrove", 173: "Brindlewood", 176: "Copperfen", 217: "Dunleavitt", 229: "Eskerby",
+    259: "Fennimark", 268: "Gladwick", 270: "Hallowmere", 305: "Ivorsen-Pell", 321: "Jessamyn",
+    325: "Kilbraid", 338: "Larkenby", 353: "Marrowby", 382: "Netherfold", 385: "Oakenshaw-Reid",
+    393: "Pemberlight", 425: "Quillfeather", 479: "Rookhurst", 491: "Silverthwaite", 523: "Tamberlyn",
+    540: "Umberfield", 578: "Winterbourne-Lyle",
+}
+
+
 def _unique_names(rng: np.random.Generator, n: int) -> list[str]:
     """Draw n distinct fake full names."""
     names: set[str] = set()
     while len(names) < n:
         names.add(f"{rng.choice(FIRST_NAMES)} {rng.choice(LAST_NAMES)}")
-    return list(rng.permutation(sorted(names)))
+    drawn = list(rng.permutation(sorted(names)))
+    return [f"{name.split()[0]} {NEW_SURNAMES[i]}" if i in NEW_SURNAMES else str(name) for i, name in enumerate(drawn)]
 
 
 def simulate_player(rng: np.random.Generator, division: str, position: str, kind: str = "normal") -> dict:
