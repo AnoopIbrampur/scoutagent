@@ -15,7 +15,8 @@ formatted here too, because Python and JavaScript round ties differently (4.625 
 in one and 4.63 in the other), and the tiles have to agree with the report.
 
 Only synthetic players are ever exported: they are generated from scratch into a temporary
-database on every run, and real rosters and Synergy exports are never loaded.
+database on every run, and real rosters and Synergy exports are never loaded. The page about the
+real-player test (scripts/real_page.py) gets combined results from docs/, with no names in them.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from scout.search import (EMPHASIS_STATS, EMPHASIS_WEIGHT, DuckDBSearchBackend, 
                           player_summary, to_python)
 from scout.service import ScoutService, ensure_database  # noqa: E402
 from scout.synergy import PERCENT_KEYS, RANK_KEYS, SYNERGY_COLUMNS  # noqa: E402
+from scripts import real_page  # noqa: E402
 
 WEB_DIR = PROJECT_ROOT / "web"
 OUT_DIR = PROJECT_ROOT / "build" / "site"
@@ -160,7 +162,7 @@ def player_page(svc: ScoutService, player_id: str) -> dict[str, Any]:
         "id": player_id, "name": s["name"], "call": ag["call"], "call_reason": ag["call_reason"],
         "meta": f"{s['height']} {s['position']} · {s['school']} · {s['division']} {s['conference'] or ''} · {s['class_year']}",
         "tiles": [
-            ["Translation", score(s["translation_score"]), "Would his game hold up at D1?"],
+            ["Translation", score(s["translation_score"]), "His adjusted stats against D1 players"],
             ["Underrated", score(s["underrated_score"]),
              "Translation minus attention"],
             ["Marketability", score(s["marketability_score"]), "Social following vs. all players"],
@@ -248,6 +250,7 @@ def export(out: Path = OUT_DIR, parity: Path | None = None, limit: int | None = 
         if out.exists():
             shutil.rmtree(out)
         shutil.copytree(WEB_DIR, out)
+        real_page.fill(out / "real-players.html")
         players_dir = out / "data" / "players"
         players_dir.mkdir(parents=True)
         write_json(out / "data" / "index.json", {
