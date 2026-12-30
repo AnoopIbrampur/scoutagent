@@ -117,3 +117,13 @@ def test_small_samples_are_counted_but_hidden(t) -> None:
 
 def test_every_power_conference_has_a_name() -> None:
     assert POWER <= set(CONFERENCES) and len(CONFERENCES) == 32
+
+
+@pytest.mark.parametrize("text, chip", [("low-major guard", "Weaker half of conferences"), ("mid-major guard", "Outside the six power conferences"),
+                                        ("high-major guard", "Six power conferences")])
+def test_every_level_says_what_it_did(t, text, chip) -> None:
+    assert chip in parse(text, t).chips()
+
+
+def test_low_major_is_the_weaker_half(t) -> None:
+    assert found(t, "low-major players") == ["Low"]

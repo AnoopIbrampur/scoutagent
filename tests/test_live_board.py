@@ -248,7 +248,8 @@ def test_searching_sorting_and_small_samples(page, board) -> None:
     assert app.dataframe[0].value["RPG"].is_monotonic_decreasing and "Sorted by Rebounds" in words(app)
 
     small = t[t["sample"] == "small"].iloc[0]
-    assert small["name"] not in set(app.dataframe[0].value["Name"])
+    app = ask(app, small["position"])
+    assert small["name"] not in set(app.dataframe[0].value["Name"]) and "1 more has under 200 minutes" in words(app)
     app.toggle(key="lb_small").set_value(True)
     app = ask(app, small["position"])
     assert small["name"] in set(app.dataframe[0].value["Name"])
@@ -279,9 +280,10 @@ def test_latest_games_lead_with_the_best_night(page, league) -> None:
     app = page(view="Latest games")
     table = app.dataframe[0].value
     assert table["Pts"].is_monotonic_decreasing and table["Date"].nunique() == 1
+    assert not set(table["School"]) & {"Place 1", "Place 2", "Place 3"}  # the power conference
     app.segmented_control(key="lb_span").set_value("Last 7 days").run()
     app.segmented_control(key="lb_from").set_value("Everywhere").run()
-    assert not app.exception and len(app.dataframe[0].value) > len(table)
+    assert not app.exception and len(app.dataframe[0].value) > len(table) and "Place 1" in set(app.dataframe[0].value["School"])
 
 
 def test_the_watchlist_saves_to_one_file_and_survives_a_refresh(page) -> None:
@@ -380,6 +382,8 @@ def test_the_app_only_shows_it_on_this_mac(board, league, tmp_path, monkeypatch,
     assert not app.exception and any("hidden" in i.value for i in app.info) == (expect == "hidden")
     assert any(b.key == "view" for b in app.button_group) == real() == (expect == "real")
     if expect == "real":  # the demo is one click away, and turning the control off still means real players
+        app.segmented_control(key="view").set_value(None).run()
+        assert not app.exception and real()
         app.segmented_control(key="view").set_value("Made-up demo").run()
         assert not app.exception and not real()
     assert "Find the players attention missed" in words(app)
