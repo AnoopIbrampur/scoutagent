@@ -36,7 +36,7 @@ class Source:
 
 def build(folder) -> dict:
     text = (folder / "player_box_2027.parquet").read_text()
-    return {"players": [{"text": text}] * 100, "teams": 360, "d1_teams": 364, "latest_game": "2027-01-01"}
+    return {"version": live.VERSION, "players": [{"text": text}] * 100, "teams": 360, "d1_teams": 364, "latest_game": "2027-01-01"}
 
 
 @pytest.fixture()
@@ -110,6 +110,18 @@ def test_any_failure_keeps_the_last_good_board(source, tmp_path, trouble) -> Non
     live.refresh(build, folder, now=later + timedelta(hours=1))
     assert source.downloads == (["rosters_2027.parquet"] if trouble in ("network", "digest") else [])
     assert shown(folder) == "v2" and "problem" not in live.status(folder)
+
+
+def test_a_board_from_older_code_is_rebuilt(source, tmp_path) -> None:
+    folder = tmp_path / "live"
+    live.refresh(lambda f: build(f) | {"version": live.VERSION - 1}, folder, now=NOW)
+    assert live.outdated(folder)
+    source.downloads.clear()
+    assert "Rebuilt" in live.refresh(build, folder, now=NOW + timedelta(hours=1))  # today's check is used up
+    assert not live.outdated(folder) and not source.downloads
+    live.refresh(lambda f: build(f) | {"version": live.VERSION - 1}, folder, rebuild=True, now=NOW)
+    assert "Downloaded 0" in live.refresh(build, folder, now=NOW + timedelta(days=1))  # a new day: checked and rebuilt
+    assert not live.outdated(folder) and not source.downloads and live.status(folder)["checked_at"][:10] == "2027-01-03"
 
 
 def test_a_swap_cut_off_halfway_still_shows_a_board(source, tmp_path) -> None:

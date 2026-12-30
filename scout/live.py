@@ -32,16 +32,21 @@ import pandas as pd
 
 from scout.config import PROJECT_ROOT, SCORING_CONFIG
 from scout.move_up_test import scoring_settings
-from scout.scoring import percentile_against, score_players
+from scout.scoring import percentile_against, score_players, true_shooting
 from scout.sportsdataverse import REAL_DIR, REPO, published, season_pool, team_percentiles
 
 LIVE_SEASON = 2027
+VERSION = 2  # of board.json: raise it when the fields change, so an old board gets rebuilt
 LIVE_DIR = REAL_DIR / "live"
 FROZEN_CHECK = PROJECT_ROOT / "docs" / "live_check_2027.json"
 FROZEN_SCORES = REAL_DIR / "live_check_2027_scores.csv"
 FREEZE = PROJECT_ROOT / "docs" / "real_test_freeze.json"
 RESULT = PROJECT_ROOT / "docs" / "real_test_result.json"
 DAYS = 14
+LAST = 5  # "lately" means his last 5 games, against at least 5 before them
+GROUP = {"PG": "G", "SG": "G", "SF": "F", "PF": "F", "C": "C"}
+COMPARED = ["points_pg", "rebounds_pg", "assists_pg", "steals_pg", "blocks_pg", "ts_pct", "three_pct", "ft_pct", "ast_to"]
+TRIES = {"three_pct": ("three_att_pg", 2), "ft_pct": ("ft_att_pg", 1), "fg_pct": ("fg_att_pg", 3)}  # a game, or the % means little
 FILES = {  # view -> (release, file)
     "box": ("espn_mens_college_basketball_player_boxscores", f"player_box_{LIVE_SEASON}.parquet"),
     "listing": ("espn_mens_college_basketball_rosters", f"rosters_{LIVE_SEASON}.parquet"),
@@ -118,18 +123,27 @@ def swap(folder: Path, staging: Path) -> None:
     staging.rename(folder / "current")
 
 
+def outdated(folder: Path) -> bool:
+    """True if the board was built by an older version of this file."""
+    have = current(folder)
+    return bool(have) and json.loads((have / "board.json").read_text()).get("version") != VERSION
+
+
 def refresh(build: Callable[[Path], dict[str, Any]], folder: Path = LIVE_DIR, rebuild: bool = False,
             now: datetime | None = None) -> str:
     """Check the source at most once a day and rebuild if a file changed. Returns what happened.
 
     A failed try doesn't use up the day. rebuild=True rebuilds from the files already here, offline.
+    An outdated board is rebuilt either way: from new files, or from these if today's check is used up.
     """
     require_frozen_check()
     now = now or datetime.now().astimezone()
     folder.mkdir(parents=True, exist_ok=True)
     seen, have, staging = status(folder), current(folder), folder / "next"
     if not rebuild and have and seen.get("checked_at", "")[:10] == now.date().isoformat():
-        return "Already checked today, so nothing was downloaded."
+        if not outdated(folder):
+            return "Already checked today, so nothing was downloaded."
+        rebuild = True
     try:
         staging.mkdir(exist_ok=True)
         if rebuild:
@@ -140,7 +154,7 @@ def refresh(build: Callable[[Path], dict[str, Any]], folder: Path = LIVE_DIR, re
             changed = []
         else:
             changed = collect(folder, staging)
-            if not changed and have:
+            if not changed and have and not outdated(folder):
                 shutil.rmtree(staging)
                 write_json(folder / "status.json", {"checked_at": now.isoformat(timespec="seconds")})
                 return "Checked: the source hasn't changed."
@@ -232,6 +246,76 @@ def recent_change(files: Path, players: pd.DataFrame, latest: date, frozen: dict
     return players["player_id"].map(change.set_axis(now["player_id"]))
 
 
+def season_lines(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Each player's plain season stats, and his last LAST games next to the ones before.
+
+    A percentage with no attempts stays blank. (season_pool fills it in, because the score needs a number.)
+    """
+    t = con.execute(f"""
+        with g as (select *, row_number() over (partition by athlete_id, team_id order by game_date desc, game_id desc) as back
+                   from box where minutes > 0 and athlete_id is not null)
+        select athlete_id, team_id, max(team_location) as place, count(*) as games, count(*) filter (starter) as starts,
+               sum(minutes) as minutes, avg(minutes) as minutes_pg, avg(points) as points_pg, avg(rebounds) as rebounds_pg,
+               avg(assists) as assists_pg, avg(steals) as steals_pg, avg(blocks) as blocks_pg, avg(turnovers) as turnovers_pg,
+               avg(field_goals_attempted) as fg_att_pg, avg(three_point_field_goals_attempted) as three_att_pg,
+               avg(free_throws_attempted) as ft_att_pg,
+               sum(field_goals_made) / nullif(sum(field_goals_attempted), 0) as fg_pct,
+               sum(three_point_field_goals_made) / nullif(sum(three_point_field_goals_attempted), 0) as three_pct,
+               sum(free_throws_made) / nullif(sum(free_throws_attempted), 0) as ft_pct,
+               sum(assists) / nullif(sum(turnovers), 0) as ast_to,
+               greatest(count(*) - {LAST}, 0) as earlier_games,
+               {", ".join(f"avg({s}) filter (back <= {LAST}) as last_{s}, avg({s}) filter (back > {LAST}) as earlier_{s}"
+                          for s in ("minutes", "points", "rebounds", "assists"))}
+        from g group by 1, 2 order by 1, 2""").df()
+    t["ts_pct"] = true_shooting(t["points_pg"], t["fg_att_pg"], t["ft_att_pg"]).where(t["fg_att_pg"] + t["ft_att_pg"] > 0)
+    recent = [c for c in t if c.startswith(("last_", "earlier_")) and c != "earlier_games"]
+    t.loc[t["earlier_games"] < LAST, recent] = np.nan
+    t["trend"] = t["last_points"] - t["earlier_points"]
+    return t
+
+
+def add_comparisons(t: pd.DataFrame) -> pd.DataFrame:
+    """pct_* = the share of D1 guards, forwards or centers with 200+ minutes that he beats on that stat.
+
+    Three groups, not five positions: PG and SG are told apart by assists, and SF and PF by rebounds, so
+    ranking a point guard's assists against point guards would be circular. Small samples stay blank.
+    """
+    t = t.assign(group=t["position"].map(GROUP))
+    for stat in COMPARED:
+        tries, least = TRIES.get(stat, (stat, 0))
+        ranked = (t["sample"] == "full") & t[stat].notna() & (t[tries] >= least)
+        for g in ("G", "F", "C"):
+            mine = t.loc[ranked & (t["group"] == g), stat].astype(float)
+            t.loc[mine.index, f"pct_{stat}"] = percentile_against(mine, mine.to_numpy())
+    return t
+
+
+def game_log(files: Path, player_id: str) -> pd.DataFrame:
+    """One player's games for one team, newest first, read from the box scores when his page is opened."""
+    athlete, _, team = player_id.split("-")
+    con = duckdb.connect()
+    return con.execute("""
+        select game_date, home_away, opponent_team_location as opponent, team_winner as won, team_score, opponent_team_score, starter,
+               minutes, points, rebounds, assists, steals, blocks, turnovers, field_goals_made as fgm, field_goals_attempted as fga,
+               three_point_field_goals_made as tpm, three_point_field_goals_attempted as tpa,
+               free_throws_made as ftm, free_throws_attempted as fta
+        from read_parquet(?) where minutes > 0 and athlete_id = ? and team_id = ?
+        order by game_date desc, game_id desc""", [str(files / FILES["box"][1]), int(athlete), int(team)]).df()
+
+
+def latest_games(files: Path, days: int) -> pd.DataFrame:
+    """Every D1 player's games from the last `days` days that had any, best scoring nights first."""
+    con = connect_live(files)
+    return con.execute("""
+        with d as (select distinct game_date from box where minutes > 0 order by 1 desc limit $days)
+        select b.athlete_id || '-' || b.season || '-' || b.team_id as player_id, b.game_date, b.home_away, b.opponent_team_location as opponent,
+               b.team_winner as won, b.team_score, b.opponent_team_score, b.minutes, b.points, b.rebounds, b.assists, b.steals, b.blocks,
+               b.field_goals_made as fgm, b.field_goals_attempted as fga, b.three_point_field_goals_made as tpm,
+               b.three_point_field_goals_attempted as tpa
+        from box b join d using (game_date)
+        where b.minutes > 0 and b.athlete_id is not null order by b.points desc, b.minutes, player_id""", {"days": days}).df()
+
+
 def build_board(files: Path) -> dict[str, Any]:
     """Everything the page shows, from the five live files."""
     frozen, result = json.loads(FREEZE.read_text()), json.loads(RESULT.read_text())
@@ -245,19 +329,21 @@ def build_board(files: Path) -> dict[str, Any]:
                                 join grp g on g.team_id::int = b.team_id and g.subdivision_id = 'mbb:d1'""").fetchone()[0]
     last = con.execute("""select athlete_id, team_id, max(game_date) as last_game from box
                           where minutes > 0 and athlete_id is not null group by 1, 2""").df()
+    lines = season_lines(con)
     listing = con.execute("""select athlete_id, team_id, max(experience_display_value) as year
                              from listing group by 1, 2""").df()  # shown only, never scored
     t["change"] = recent_change(files, t, latest, frozen)
     t["team_pct"] = t["team_id"].map(team_percentiles(con).set_index("team_id")["pctile"])
     t = t.merge(last, on=["athlete_id", "team_id"], how="left").merge(listing, on=["athlete_id", "team_id"], how="left")
     t["last_game"] = pd.to_datetime(t["last_game"]).dt.strftime("%Y-%m-%d")
-    rows = t[["player_id", "name", "school", "team_pct", "position", "height_in", "year", "games", "minutes",
-              "points_pg", "score", "change", "last_game", "sample"]].sort_values("player_id")
+    ids = ["athlete_id", "team_id"]
+    t = t[[*ids, "player_id", "name", "school", "conference", "conference_strength", "team_pct", "position", "height_in", "year",
+           "score", "change", "last_game", "sample"]].merge(lines, on=ids, how="left", validate="one_to_one")
+    rows = add_comparisons(t).drop(columns=ids).sort_values("player_id")
     return {
-        "season": LIVE_SEASON, "latest_game": latest.isoformat(), "days": DAYS,
+        "version": VERSION, "season": LIVE_SEASON, "latest_game": latest.isoformat(), "days": DAYS,
         "teams": int(t["team_id"].nunique()), "d1_teams": d1_teams, "left_out": d1_players - len(t),
-        "top_quarter": float(t.loc[t["sample"] == "full", "score"].quantile(0.75)),
-        "still_pulled": float((t["trust"] < 1).mean()),
+        "still_pulled": float((t["minutes"] < SCORING_CONFIG["full_trust_minutes"]).mean()),
         "test": {"baseline": frozen["baseline"], "players": result["arrivals"], "beat": test["edge_low"] > 0,
                  "edge": test["edge"], "low": test["edge_low"], "high": test["edge_high"]},
         "players": json.loads(rows.to_json(orient="records", double_precision=6)),

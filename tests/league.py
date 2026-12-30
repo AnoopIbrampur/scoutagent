@@ -103,6 +103,11 @@ def write_live(folder: Path, league: League) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     tables = league.files()
     box = tables["box"] = tables["box"].assign(game_date=tables["box"]["game_date"].dt.date)  # a plain date, as in the source
+    opponent = box["team_id"] % 8 + 1  # added here, so the random numbers behind every other test stay the same
+    tables["box"] = box = box.assign(
+        starter=box["athlete_id"] % 8 < 5, home_away=np.where(box["game_id"] % 2, "home", "away"),
+        team_location="Place " + box["team_id"].astype(str), opponent_team_location="Place " + opponent.astype(str),
+        team_winner=box["game_id"] % 3 == 0, team_score=70, opponent_team_score=65)
     tables["listing"] = box[["athlete_id", "team_id"]].drop_duplicates().assign(experience_display_value="Junior")
     con = duckdb.connect()
     for view, (_, name) in live.FILES.items():
