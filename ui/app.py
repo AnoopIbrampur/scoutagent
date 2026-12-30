@@ -30,6 +30,7 @@ import streamlit as st  # noqa: E402
 
 from scout.config import API_URL  # noqa: E402
 from scout.synergy import PERCENT_KEYS, RANK_KEYS, SYNERGY_COLUMNS  # noqa: E402
+from ui import live_board  # noqa: E402
 
 # Short pill label -> full query. Each one shows a different thing the search understands,
 # and each was checked to return real results. The first three are always shown first, so a
@@ -231,6 +232,16 @@ def pick_example() -> None:
         st.session_state.example = None  # behave like a button, not a toggle
         run_search()
 
+
+# --------------------------------------------------------------------------- live board (this Mac only)
+if live_board.has_board():
+    if not live_board.private():
+        st.info("The live board is hidden because other devices on your network can open this app. To see it, start the "
+                "app with: `streamlit run ui/app.py --server.address localhost`")
+    elif st.segmented_control("View", ["Made-up demo", "Live board"], default="Made-up demo", key="view",
+                              label_visibility="collapsed") == "Live board":
+        live_board.show(chips)
+        st.stop()
 
 # --------------------------------------------------------------------------- hero
 st.markdown(
