@@ -22,7 +22,7 @@ A "no" is an acceptable answer and will be published the same way.
 | 2026 | 465 | 0.12 to 0.145 | 32% to 43% |
 | **2025 and 2026** | **860** | **0.095 to 0.11** | **54% to 67%** |
 
-The edge is the difference in rank correlation between our score and a baseline. The ranges cover three baselines. The simulation guesses that the baseline's own correlation is 0.3, and that the refitted score overlaps with it as much as today's score does.
+The edge is the difference in rank correlation between our score and a baseline. The ranges cover the first three baselines below. The fourth is nearly the same as the shipped score, so they don't apply to it. The simulation guesses that the baseline's own correlation is 0.3, and that the refitted score overlaps with it as much as today's score does.
 
 The cost is losing 2025 as a separate check. That leaves 1,391 moves to develop on, and later seasons there can check earlier ones. `box_bpm` has also already seen 2025 (see Baselines), so 2025 is a poor season for choosing a baseline. **This can't be changed once any outcome is computed.**
 
@@ -49,7 +49,7 @@ The cost is losing 2025 as a separate check. That leaves 1,391 moves to develop 
 
 **Main measure.** Within each arrival season, split the moves into three groups of about equal size by the new team's strength, keeping teammates together. In each group, take the Spearman rank correlation between a score and minutes share (ties share their average rank). Average the groups by size. Groups are set before outcomes are opened, and every score is judged on the same players.
 
-**In plain English.** Of the top quarter by score, how many became rotation players? Compared with all moves up, and with the top quarter by the baseline, with intervals from the bootstrap below.
+**In plain English.** Of the top quarter by score (percentile rank above 0.75, ties sharing their average rank), how many became rotation players? Compared with all moves up, and with the top quarter by the baseline, with intervals from the bootstrap below.
 
 **Extras, never the main result.** `box_bpm` after the move, which is tied to team strength, and `d1_production`, which reuses our own formula. Both cover only players who got real minutes, so they miss the ones who didn't work out.
 
@@ -62,9 +62,9 @@ The cost is losing 2025 as a separate check. That leaves 1,391 moves to develop 
 - They are fitted by least squares to each player's percentile rank of minutes share within his group.
 - A penalty pulls them toward the shipped weights, as if *k* extra players per position had fit those weights perfectly. It matters most for centers, who have only 63 moves. *k* is one of 0, 50, 200, 800 or 3,200, the same for every position.
 - The conference slope is refitted too: 0, 0.15, 0.30 (today), 0.45 or 0.60. The base is 1 minus half the slope, so an average conference always counts as 1.
-- *k* and the slope are chosen together. For each arrival year from 2020 to 2024, fit on 2016 up to the year before and score that year. The pair with the best main measure wins, averaged over those years by number of players. Among pairs within 0.005 of the best, take the largest *k*, then the slope nearest 0.30.
+- *k* and the slope are chosen together. For each arrival year from 2020 to 2024, fit on 2016 up to the year before and score that year. The pair with the best main measure wins, averaged over those years by number of players. Among pairs within 0.005 of the best, take the largest *k*, then the slope nearest 0.30, and the smaller slope if two are equally near.
 - The final weights are then fitted on all of 2016 to 2024.
-- Exactly: minimize `|y - b*score|^2 + 833*k*sum over positions |u - b*w|^2`. Here `y` is the percentile rank, `w` the shipped weights, `b` one scale for everyone, and `u` the new weights times `b`. Group averages are removed from `y` and the score first. 833 is the variance of an evenly spread percentile.
+- Exactly: minimize `|y - b*score|^2 + 833*k*sum over positions |u - b*w|^2`. Here `y` is the percentile rank, `w` the shipped box-score weights (`BOX_SCORE_WEIGHTS`, which add to 1), `b` one scale for everyone, and `u` the new weights times `b`. Group averages are removed from `y` and the score first. 833 is the variance of an evenly spread percentile.
 - These stay fixed: the 600-minute trust rule, its prior of 40, and the three-point shrinkage.
 - **The refitted score is the one tested,** even if the shipped one looks better in development.
 
@@ -86,13 +86,13 @@ The refitted score wins if it beats the named baseline on the main measure and t
 - **Anything else** is reported as "did not beat [baseline]", with the difference and its interval. That isn't proof the two are equal, so we never write "as good as" or "no better than".
 - The shipped score is reported beside it either way.
 
-**Second question, labeled as secondary:** does the score add anything once you know his pre-move minutes? In each group, remove the part of both the score's ranks and the outcome's ranks that pre-move minutes explain, correlate what is left, and average by size. "Adds something" means the 95% interval is above 0.
+**Second question, labeled as secondary:** does the refitted score add anything once you know his pre-move minutes? The shipped score is shown beside it. In each group, remove the part of both the score's ranks and the outcome's ranks that pre-move minutes explain, correlate what is left, and average by size. "Adds something" means the 95% interval is above 0.
 
 **What I expect (a guess):** pre-move minutes or points per game will be hard to beat. The score is mostly built from per-40-minute rates, so it largely ignores how much a coach already trusted him. A real but small edge would probably be missed.
 
 ## Development on 2016 to 2024
 
-Report all of these, good or bad. The refitted score is judged only on seasons it wasn't fitted on. Those numbers will still flatter it slightly, because the same seasons choose *k* and the slope.
+Report all of these, good or bad. The refitted score is judged only on seasons it wasn't fitted on, 2020 to 2024, beside the baselines on those same seasons. (The baseline to beat is still chosen on all of 2016 to 2024.) Those numbers will still flatter it slightly, because the same seasons choose *k* and the slope.
 - Every score and baseline on the main measure, and the conference adjustment on and off.
 - 2016 to 2020 apart from 2021 to 2024, and the sit-out rule on and off.
 - PG and SG swapped, and SF and PF swapped, to show how much the position rule matters.
@@ -120,8 +120,9 @@ The code will refuse to compute an outcome for a locked arrival without an expli
 ## What has been seen so far
 
 - Who was listed for which team, in every season including 2026.
-- Player stats through 2025, for data checks and to build pre-move scores. Those files hold the stats of players who had just moved up, but nobody's minutes after a move have been matched to him or summarized.
-- One narrow exception: for players listed by two teams at once, through 2024, Phase 0 checked whether each listing had any minutes at all.
+- Player stats through 2025, for data checks and to build pre-move scores. Those files hold the stats of players who had just moved up, but nobody's minutes after a move have been compared with his score from before it.
+- An exception, for 46 cases of a player moving up twice: the season after his first move is also the season before his second, so its stats were used as inputs for the second. 21 of them are 2025 arrivals who moved up again in 2026.
+- Another: for players listed by two teams at once, through 2024, Phase 0 checked whether each listing had any minutes at all.
 - For 2026, minutes were used only to count blank cells and to see which games have a box score.
 - No 2027 file has been downloaded or opened.
 
