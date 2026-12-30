@@ -114,7 +114,8 @@ The Synergy ranks shown in the app are percentiles across all 600 synthetic play
 ## Known limitations
 
 - The data is synthetic. Names and schools are generated, and any resemblance to real ones is coincidence. The distributions look plausible but aren't calibrated to real NCAA data.
-- The weights and level factors are judgment calls that haven't been tested against real outcomes.
+- The box-score weights are judgment calls, and they lost a real test. On 860 real players who moved up within D1, this score ranked who would earn minutes worse than plain points per game did ([results](docs/REAL_RESULTS.md)).
+- The D2, D3 and NAIA level factors, and the Synergy weights, still haven't been tested against real outcomes.
 - It's one season of box-score and Synergy stats. There's no tracking data, no schedule strength beyond one conference number, and nothing on age, injuries or film.
 - The attention data is crude. Real follower and news counts would each need their own source.
 - The fact-check works by pattern. It catches wrong numbers and out-of-scope rankings. It won't catch a wrong claim that has no number in it ("elite defender"), or a real player's name in the archetype. A spelled-out number also passes if any value in the input rounds to it, so "thirty-four" slips through when he plays 33.5 minutes. The word checks catch most invented numbers, but not all.
