@@ -139,11 +139,13 @@ def strength_groups(moves: pd.DataFrame) -> pd.Series:
 
 
 # --------------------------------------------------------------------------- after the move
-def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_locked: bool = False) -> pd.DataFrame:
+def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_locked: bool = False,
+                  sit_out_rule: bool = True) -> pd.DataFrame:
     """OUTCOMES. Adds outcome_season, status, sat_out, minutes_share and minutes_pg to each move.
 
     status is "played", "never played" (a real 0), "no box score" or "sat out, then left"
     (both unknown: blank minutes, to be left out and counted).
+    sit_out_rule=False counts a blank first season as 0 whenever it was, to show what the rule changes.
     """
     if len(moves) and moves["arrival"].max() >= FIRST_LOCKED_ARRIVAL and not open_locked:
         raise ProtectedSeasonError(f"arrivals from {FIRST_LOCKED_ARRIVAL} on are locked until the final test")
@@ -175,7 +177,7 @@ def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_lock
         if first.games_listed == 0:
             return m.arrival, "no box score", False, np.nan, np.nan
         used, sat_out = first, False
-        if first.minutes == 0 and m.gap == 1 and m.arrival <= LAST_SIT_OUT_ARRIVAL:
+        if sit_out_rule and first.minutes == 0 and m.gap == 1 and m.arrival <= LAST_SIT_OUT_ARRIVAL:
             if teams.get((m.athlete_id, m.arrival + 1)) != {m.to_team}:
                 return m.arrival, "sat out, then left", True, np.nan, np.nan
             used, sat_out = seasons[m.athlete_id, m.to_team, m.arrival + 1], True

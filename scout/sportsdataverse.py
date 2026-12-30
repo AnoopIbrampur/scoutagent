@@ -155,7 +155,7 @@ def season_pool(con: duckdb.DuckDBPyConnection, season: int, open_locked: bool =
     df = con.execute("""
         with played as (
             select athlete_id, team_id, min(athlete_display_name) as name, max(team_display_name) as school,
-                   mode(athlete_position_abbreviation) as box_label, count(*) as games, sum(minutes) as minutes,
+                   mode(athlete_position_abbreviation order by athlete_position_abbreviation) as box_label, count(*) as games, sum(minutes) as minutes,
                    sum(points) as pts, sum(rebounds) as reb, sum(assists) as ast, sum(steals) as stl,
                    sum(blocks) as blk, sum(turnovers) as tov,
                    sum(field_goals_made) as fgm, sum(field_goals_attempted) as fga,

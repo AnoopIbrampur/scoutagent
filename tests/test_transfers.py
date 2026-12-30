@@ -171,6 +171,12 @@ def test_a_sit_out_season_is_skipped_for_arrivals_through_2020(after) -> None:
     assert (after.loc[107, "status"], after.loc[107, "sat_out"], after.loc[107, "minutes_share"]) == ("never played", False, 0)
 
 
+def test_sit_out_rule_can_be_switched_off(con, moves) -> None:
+    off = first_seasons(con, moves, sit_out_rule=False)
+    assert (off.loc[[105, 106, 118], "status"] == "never played").all() and (off.loc[[105, 106, 118], "minutes_share"] == 0).all()
+    assert not off["sat_out"].any()
+
+
 def test_the_locked_season_stays_closed(tmp_path) -> None:
     lg = League(range(2023, 2027))
     for i, arrival in enumerate((2024, 2025, 2026)):
