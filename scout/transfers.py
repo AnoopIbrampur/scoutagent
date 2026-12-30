@@ -128,6 +128,15 @@ def add_scores(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame) -> pd.DataFr
     return moves.merge(pd.concat(scored), how="left", on="player_id", validate="one_to_one")
 
 
+def strength_groups(moves: pd.DataFrame) -> pd.Series:
+    """1, 2 or 3: weakest to strongest third of new teams, within each arrival season.
+
+    Uses ratings from before the move. Teammates always share a group, so sizes can be slightly uneven.
+    """
+    rank = moves.groupby("arrival")["to_pct"].rank(pct=True)
+    return np.ceil(3 * rank).astype(int)
+
+
 # --------------------------------------------------------------------------- after the move
 def first_seasons(con: duckdb.DuckDBPyConnection, moves: pd.DataFrame, open_locked: bool = False) -> pd.DataFrame:
     """OUTCOMES. Adds outcome_season, status, sat_out, minutes_share and minutes_pg to each move.

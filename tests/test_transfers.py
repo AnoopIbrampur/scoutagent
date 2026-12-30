@@ -8,7 +8,7 @@ import pytest
 
 from scout import transfers
 from scout.sportsdataverse import ProtectedSeasonError, season_pool, team_percentiles
-from scout.transfers import add_scores, build_moves, find_moves, first_seasons, load_listings
+from scout.transfers import add_scores, build_moves, find_moves, first_seasons, load_listings, strength_groups
 from tests.league import BOX_STATS, GAMES, NON_D1, League
 
 SEASONS = range(2018, 2024)
@@ -79,6 +79,13 @@ def test_two_teams_in_one_season(con, moves) -> None:
 def test_table_has_no_outcomes(con, moves) -> None:
     cols = set(add_scores(con, moves.reset_index(drop=True)).columns)
     assert cols == set(transfers.MOVE_COLUMNS) | {"position", "conference_strength", "translation_score"}
+
+
+def test_strength_groups_are_thirds_within_a_season_and_keep_teammates_together() -> None:
+    m = pd.DataFrame({"arrival": [2020] * 9 + [2021] * 3, "to_pct": [30, 40, 50, 60, 60, 60, 60, 80, 90, 95, 96, 97]})
+    g = strength_groups(m)
+    assert g[m["to_pct"] == 60].nunique() == 1
+    assert g.tolist()[:3] == [1, 1, 1] and g.tolist()[7:] == [3, 3, 1, 2, 3]
 
 
 # --------------------------------------------------------------------------- nothing leaks back
