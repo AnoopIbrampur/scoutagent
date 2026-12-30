@@ -2,7 +2,7 @@
 
 **In development, ScoutAgent's score did not beat points per game.** The shipped score is clearly behind it. New weights close most of the gap, but not all of it.
 
-Run on 2026-12-30 under `docs/REAL_TEST_PLAN.md`, after the plan was approved. These are development numbers, not the final test. Arrivals in 2025 and 2026 are still closed. Real D1 players only: this says nothing about D2, D3 or NAIA players.
+Run on 2026-12-30 under `docs/REAL_TEST_PLAN.md`, after the plan was approved. These are development numbers, not the final test. Arrivals in 2025 and 2026 were still closed when this was written; they were opened later that day, and the final result is in `docs/REAL_RESULTS.md`. Real D1 players only: this says nothing about D2, D3 or NAIA players.
 
 ## Who was counted
 

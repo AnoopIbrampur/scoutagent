@@ -83,10 +83,10 @@ Among the 682 players with 200+ minutes at the new school:
 
 ## Checks
 
-- **Recomputed with separate code** that uses nothing from this project, from the raw box scores up. Every refitted, shipped, points and minutes score matched to within 0.012 points out of 100, and the main measure and top-quarter rates came out the same. Its own bootstrap gave [-0.049, 0.052]. The no-conference score and `box_bpm` were taken from the saved file.
+- **Recomputed with separate code** that shares none with this project, from the raw box scores up. The list of who moved where came from the saved file; a separately written query had already found the same 2,314 moves. Every refitted, shipped, points and minutes score matched to within 0.012 points out of 100, and the main measure and top-quarter rates came out the same. Its own bootstrap gave [-0.049, 0.052]. The no-conference score and `box_bpm` were taken from the saved file. The second question and the breakdowns were not recomputed.
 - **Run once.** There was no crash and no second run.
 - **Order of events:** the hash of the scores was pushed to GitHub before the outcomes were opened. The commit times there are the only outside record of that order.
 
-To check the frozen files, compare them with the fingerprints in `docs/real_test_freeze.json`. The full output is in `docs/real_test_result.json`.
+To check the frozen files, look at commit `8c247f5`, the last one before the outcomes were opened. There they match the fingerprints in `docs/real_test_freeze.json`. Later work may change them. The full output is in `docs/real_test_result.json`.
 
 Data: [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data/releases) (sportsdataverse.org), CC BY 4.0. The underlying data comes from ESPN and the NCAA, whose own terms still apply. Commercial use is not cleared.
