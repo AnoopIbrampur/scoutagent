@@ -160,4 +160,10 @@ The code will refuse to compute an outcome for a locked arrival without an expli
 - **Real names stay on his Mac.** Options for a public version, including ESPN's and the NCAA's terms, come once it works.
 - **Done when** it shows the latest games in the source and five players match their box scores by hand.
 
+**2026-12-30, the live board is built.** Two choices the request left open:
+- **It shows the refitted score,** with the frozen weights. The public demo keeps the shipped ones.
+- **The 14-day change leaves out the rise that comes only from playing more minutes.** Every score is pulled toward 40 until 600 minutes. A plain difference would have shown 98% of the strong players going up. So both dates use today's minutes adjustment and the same group of players.
+
+Checks: the board's date matches the latest game in the source, and five players matched their box-score rows added up by hand. Separate code matched the totals for all 5,330 players, and the scores of the 2,513 with 200+ minutes to within 0.04 points.
+
 Data: [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data/releases) (sportsdataverse.org), CC BY 4.0.

@@ -167,6 +167,19 @@ SCOUT_MODE=api .venv/bin/streamlit run ui/app.py     # UI talks to the API inste
 
 Both paths call the same code in `scout/service.py`, so they return the same results.
 
+### The private live board
+
+The local app can also show this season's real D1 players. It isn't in the hosted demo or the web page: it needs data that never enters this repo, and the app hides it unless it only answers to your own computer.
+
+```bash
+.venv/bin/python -m scripts.refresh_live_board                    # checks the source at most once a day
+.venv/bin/streamlit run ui/app.py --server.address localhost      # then pick "Live board"
+```
+
+It opens on top-quarter scores in the weaker half of D1, sorted by points per game, because the score [did not beat points per game](docs/REAL_RESULTS.md) in the locked test. If a download fails or the new files look broken, the last good board stays. The rules are in `scout/live.py`.
+
+The refresh needs this project's private frozen scores for the [2027 live check](docs/LIVE_CHECK_2027.md), so it won't run from a fresh clone. That keeps 2027 data closed until the check is safely frozen.
+
 ### With or without an API key
 
 Everything runs without one. Queries go through a keyword parser and reports come from a fixed template. The UI says which one produced each result. To use Claude, copy `.env.example` to `.env` and add your `ANTHROPIC_API_KEY`. Cached template reports get replaced with Claude reports the next time someone asks for them.
