@@ -12,7 +12,7 @@ from scout import move_up_test as mt
 from scout.config import BOX_SCORE_WEIGHTS, POSITION_WEIGHTS, SCORING_CONFIG
 from scout.scoring import level_multiplier, score_players
 from scout.transfers import build_moves, first_seasons
-from scripts import develop_score, locked_test
+from scripts import develop_score, freeze_live_check, locked_test
 from tests.league import League
 
 
@@ -250,3 +250,29 @@ def test_the_verdict_needs_the_whole_interval_above_zero() -> None:
         return locked_test.verdict(pd.DataFrame({"score": ["refitted"], "edge": [0.05], "edge_low": [low], "edge_high": [0.1]}), "points_pg")
     assert words(0.001).startswith("beat points per game") and words(-0.001).startswith("did not beat points per game")
     assert words(0.0).startswith("did not beat")
+
+
+def test_live_check_scores_everyone_once_and_matches_the_test_code(league, tmp_path, monkeypatch) -> None:
+    folder, con = league
+    frozen = {"weights": PLANTED, "slope": 0.45, "baseline": "points_pg", "choices_sha256": "x"}
+    for name in ("FREEZE", "RESULT", "SCORES", "RECORD"):
+        monkeypatch.setattr(freeze_live_check, name, tmp_path / name.lower())
+    monkeypatch.setattr(freeze_live_check, "connect", lambda: con)
+    (tmp_path / "freeze").write_text(json.dumps(frozen))
+    with pytest.raises(SystemExit, match="locked test first"):
+        freeze_live_check.main()
+    (tmp_path / "result").write_text("{}")
+    freeze_live_check.main()
+    saved = pd.read_csv(tmp_path / "scores")
+    assert saved["player_id"].is_unique and saved["player_id"].str.contains("-2026-").all() and "name" not in saved
+    assert saved.notna().all().all() and len(saved) > 60
+    with pytest.raises(SystemExit, match="already frozen"):
+        freeze_live_check.main()
+
+    # Same numbers as the code used in the test, on a season that code may open.
+    monkeypatch.setattr(freeze_live_check, "LOCKED_SEASON", 2024)
+    live = freeze_live_check.live_scores(con, frozen).set_index("player_id")
+    pools = mt.load_pools(con, [2024])
+    p = pools[2024].set_index("player_id")
+    assert np.allclose(live["refitted"], mt.score_moves(pools, pools[2024], PLANTED, 0.45)["translation_score"])
+    assert all(np.allclose(live[c], p[c]) for c in ("pre_minutes_share", "points_pg", "box_bpm", "pre_minutes"))
