@@ -2,6 +2,7 @@
 // (?q= search, p= player, s= section, all=1 ignore the gate), so links and Back just work.
 
 import { chips, compileRules, headline, parseQuery, PHRASES, search, unpack } from "./search.js";
+import { filterRow } from "./filters.js";
 import { steady } from "./steady.js";
 import { suggestIn } from "./suggest.js";
 
@@ -63,12 +64,16 @@ function playerPage(id) {
 function readURL() {
   const u = new URLSearchParams(location.search);
   const s = u.get("s");
-  return { q: (u.get("q") ?? "").trim(), p: u.get("p"), all: u.has("all"),
+  const list = (key, known) => (u.has(key) ? { [key]: known.filter((x) => u.get(key).split(",").includes(x)) } : {});
+  const inches = (key) => (u.has(key) ? { [key]: Number(u.get(key)) >= 60 && Number(u.get(key)) <= 90 ? Math.round(Number(u.get(key))) : null } : {});
+  return { q: (u.get("q") ?? "").trim(), p: u.get("p"), all: u.has("all"), // f: filters someone picked, which win over what the words said
+    f: { ...list("division", LEVELS), ...list("position", SPOTS), ...inches("height_min_in"), ...inches("height_max_in"), ...list("stat_emphasis", SKILLS.map(([key]) => key)) },
     s: SECTIONS.some(([key]) => key === s) ? s : "overview" };
 }
-function urlFor({ q, p, s, all }) {
+function urlFor({ q, p, s, all, f = {} }) {
   const u = new URLSearchParams();
   if (q) u.set("q", q);
+  for (const [key, value] of Object.entries(f)) u.set(key, value ?? "");
   if (all) u.set("all", "1");
   if (p) u.set("p", p);
   if (p && s && s !== "overview") u.set("s", s);
@@ -86,6 +91,22 @@ const follow = (change, options) => (event) => {
   go(change, options);
 };
 
+// ------------------------------------------------------------------ filters
+const LEVELS = ["D1", "D2", "D3", "NAIA"], SPOTS = ["PG", "SG", "SF", "PF", "C"];
+const SKILLS = [["passing", "Passing"], ["shooting", "Shooting"], ["scoring", "Scoring"], ["rebounding", "Rebounding"], ["defense", "Defense"],
+  ["rim_protection", "Protecting the rim"], ["efficiency", "Scoring efficiently"], ["ball_security", "Taking care of the ball"]];
+const HEIGHTS = [["", "Any"], ...Array.from({ length: 31 }, (_, i) => [60 + i, `${Math.floor((60 + i) / 12)}'${(60 + i) % 12}"`])];
+const asked = (state) => Boolean(state.q || Object.keys(state.f).length); // or is this the first page, with the whole demo's top players?
+const drawFilters = filterRow($("filters"), [
+  { label: "Level", parts: [{ kind: "many", key: "division", options: LEVELS.map((x) => [x, x]) }] },
+  { label: "Position", parts: [{ kind: "many", key: "position", options: [["PG", "Point guard", "PG"], ["SG", "Shooting guard", "SG"], ["SF", "Small forward", "SF"], ["PF", "Power forward", "PF"], ["C", "Center", "C"]] }] },
+  { label: "Height", parts: [{ kind: "menu", key: "height_min_in", label: "At least", short: "# or taller", options: HEIGHTS }, { kind: "menu", key: "height_max_in", label: "At most", short: "# or shorter", options: HEIGHTS }] },
+  { label: "Good at", parts: [{ kind: "many", key: "stat_emphasis", options: SKILLS }] },
+], (key, value) => {
+  const f = { ...readURL().f, [key]: value };
+  go({ f, p: null, s: null });
+}, () => go({ q: "", p: null, s: null, all: false, f: {} }));
+
 // ------------------------------------------------------------------ examples
 let shown = [];
 function drawExamples(examples) {
@@ -94,7 +115,7 @@ function drawExamples(examples) {
   const rest = examples.filter((e) => !shown.includes(e));
   if (rest.length && lastQuery !== null) $("q").placeholder = rest[Math.floor(Math.random() * rest.length)].query;
 }
-const runExample = (query) => (event) => { follow({ q: query, p: null, s: null })(event); };
+const runExample = (query) => (event) => { follow({ q: query, p: null, s: null, f: {} })(event); };
 /** Three others at random: never the ones on screen, or the search just run. */
 function rotate(examples) {
   const fresh = examples.filter((e) => !shown.includes(e) && e.query !== readURL().q);
@@ -236,8 +257,8 @@ let worth = null; // the big attention-to-Translation picture, kept so it can sl
 const message = (title, text) => el("div", { class: "message" }, el("h2", {}, title), note(text));
 
 function drawSummary(state, lost, f, found, { players, rules }) {
-  const box = $("summary");
-  if (!state.q) {
+  const box = $("summary"), picked = Object.keys(state.f).length > 0;
+  if (!asked(state)) {
     box.replaceChildren(...(lost ? [message("That player isn't in this demo",
       "The link may be old or mistyped. Search above, or start with the most overlooked players below.")] : []));
     return;
@@ -248,10 +269,10 @@ function drawSummary(state, lost, f, found, { players, rules }) {
     el("a", { href: urlFor({ ...state, all: true }), onclick: follow({ all: true, p: null }) }, "Show them"));
   else if (state.all) line.append(" That includes low Translation scores. ",
     el("a", { href: urlFor({ ...state, all: false }), onclick: follow({ all: false, p: null }) }, "Hide them"));
-  const understood = labels.length > 1 ? null
+  const understood = labels.length > 1 || picked ? null
     : note("That didn't include a level, position, height or skill ScoutAgent knows, so this is everyone.");
   const missing = lost ? note("The player in this link isn't in this demo. Here's the whole shortlist.") : null;
-  const facts = labels.filter((c) => !c.startsWith("Sorted by")); // the list says how it's ranked
+  const facts = labels.filter((c) => c.startsWith("Matches")); // the filters show the rest
   box.replaceChildren(...[facts.length && el("dl", { class: "facts" }, facts.map((c) => {
     const [, name, value] = /^(Height|Matches|[^:]+:) ?(.*)$/.exec(c);
     return el("div", {}, el("dt", {}, `${name.replace(":", "")} `), el("dd", {}, value));
@@ -264,8 +285,8 @@ function drawShortlist(state, f, results, found, { rules }) {
   const skills = f.stat_emphasis.map((tag) => tag.replaceAll("_", " "));
   const order = [f.sort_by === "underrated" ? "Underrated" : "Translation", ...skills].join(", ").replace(/, ([^,]*)$/, " and $1");
   $("head").replaceChildren(
-    el("h2", {}, state.q ? headline(f) : "The most overlooked players"),
-    note(state.q ? `${results.length < found.total - found.excluded ? "The top " : ""}${results.length} ${results.length === 1 ? "player" : "players"}, ranked by ${order}`
+    el("h2", {}, asked(state) ? headline(f) : "The most overlooked players"),
+    note(asked(state) ? `${results.length < found.total - found.excluded ? "The top " : ""}${results.length} ${results.length === 1 ? "player" : "players"}, ranked by ${order}`
         : `The top ${results.length} of ${found.total - found.excluded} with a Translation of ${rules.gate} or better, by Underrated score`));
   $("tools").replaceChildren(key());
   $("shortlist").replaceChildren(
@@ -310,7 +331,7 @@ async function drawDetail(state, id, rank, total, data, mine) {
   const back = el("a", { class: "back", href: urlFor({ ...state, p: null }), onclick: (e) => {
     e.preventDefault();
     if (narrow.matches && history.state?.inApp && lastFromList) history.back(); else go({ p: null, s: null }, { replace: narrow.matches });
-  } }, el("span", { class: "to" }, state.q ? "‹ Shortlist" : "‹ Top players"), el("span", { class: "shut" }, "Close")); // on a phone the player is the whole screen, so there it's the way back
+  } }, el("span", { class: "to" }, asked(state) ? "‹ Shortlist" : "‹ Top players"), el("span", { class: "shut" }, "Close")); // on a phone the player is the whole screen, so there it's the way back
   let p;
   try {
     p = await playerPage(id);
@@ -362,8 +383,8 @@ async function render() {
     if (lastQuery === null) { shown = data.examples.slice(0, 3); drawExamples(data.examples); }
     lastQuery = state.q;
   }
-  const f = parseQuery(state.q, data.rules); // before a search, the page shows the whole demo's top players
-  const found = search(data.players, f, data.rules, state.q ? { gated: !state.all } : { limit: BOARD_SIZE });
+  const f = { ...parseQuery(state.q, data.rules), ...state.f }; // before a search, the page shows the whole demo's top players
+  const found = search(data.players, f, data.rules, asked(state) ? { gated: !state.all } : { limit: BOARD_SIZE });
   const ids = found.results.map((r) => r.player.id), id = known ? state.p : undefined;
 
   // On a phone the player is a screen of his own; beside the list there's room for both. Nothing above the list ever changes.
@@ -377,7 +398,8 @@ async function render() {
   document.title = lost && !state.q ? "Player not found · ScoutAgent" : id ? `${state.q || "Player"} · ScoutAgent` : state.q ? `${state.q} · ScoutAgent` : HOME_TITLE;
 
   // Redraw the list only for a new search, so picking a player keeps its scroll and focus.
-  const listKey = `${state.all}|${state.q}`;
+  const listKey = JSON.stringify([state.all, state.q, state.f]);
+  drawFilters(f, asked(state));
   if (listKey !== drawnList) { drawShortlist(state, f, found.results, found, data); $("shortlist").scrollTop = 0; drawnList = listKey; }
   drawSummary(state, lost, f, found, data);
   for (const a of $("shortlist").querySelectorAll("a[data-id]")) {
@@ -413,11 +435,11 @@ $("search").addEventListener("submit", (e) => {
     return;
   }
   if (narrow.matches) $("q").blur(); // put the keyboard away so the results show
-  go({ q, p: null, s: null });
+  go({ q, p: null, s: null, f: {} }); // new words start fresh, and fill the filters in again
 });
 $("q").addEventListener("input", () => {
   $("q").setCustomValidity("");
-  if (!$("q").value && readURL().q) go({ q: "", p: null, s: null, all: false }); // emptying the box brings the first list back
+  if (!$("q").value && readURL().q) go({ q: "", p: null, s: null, all: false, f: {} }); // emptying the box brings the first list back
 });
 
 const stopSuggesting = suggestIn($("q"), async () => {
@@ -425,7 +447,7 @@ const stopSuggesting = suggestIn($("q"), async () => {
   return { queries: examples.map((e) => e.query), phrases: PHRASES, schools: rules.schools };
 });
 $("more").addEventListener("click", async () => rotate((await ready).examples));
-$("home").addEventListener("click", follow({ q: "", p: null, s: null, all: false }));
+$("home").addEventListener("click", follow({ q: "", p: null, s: null, all: false, f: {} }));
 addEventListener("popstate", () => render());
 history.scrollRestoration = "manual";
 render();

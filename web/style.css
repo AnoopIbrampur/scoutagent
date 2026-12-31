@@ -125,6 +125,29 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 #summary:not(:empty) { padding-bottom: .75rem; } #summary > .note { margin-top: .25rem; }
 .message { padding-block: 1.5rem .5rem; } .message .note { margin-top: .375rem; font-size: 1rem; font-weight: 400; }
 
+/* ------------------------------------------------------------ filters */
+.menu { position: relative; display: inline-flex; }
+.menu::after { content: ""; position: absolute; right: .8125rem; top: calc(50% - .3125rem); width: .4375rem; height: .4375rem; border: solid var(--text); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+select { font: inherit; color: var(--text); background: var(--page); -webkit-appearance: none; appearance: none; height: 2.25rem; padding: 0 2rem 0 .75rem; border: 1px solid var(--second); border-radius: var(--radius); cursor: pointer; }
+#filters { padding-bottom: .75rem; font-size: .875rem; font-weight: var(--small); }
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.filter { display: inline-flex; align-items: center; gap: .625rem; min-height: 2.25rem; padding: 0 .75rem; border: 1px solid var(--second); border-radius: var(--radius); font-weight: var(--small); white-space: nowrap; }
+.filter::after { content: ""; width: .4375rem; height: .4375rem; margin-top: -.25rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.filter[aria-expanded="true"]::after { margin-top: .25rem; transform: rotate(-135deg); }
+.filter.set { border-color: var(--text); font-weight: 600; background: var(--fill); }
+.filter-row .quiet { font-weight: var(--small); }
+.panel { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding-top: .75rem; } .panel[hidden] { display: none; }
+.choices, .fields { display: flex; flex-wrap: wrap; gap: .5rem; } .fields { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem 1.5rem; } .fields .field { justify-content: space-between; }
+.choice { min-height: 2.25rem; padding: 0 .75rem; border: 1px solid var(--second); border-radius: var(--radius); font-weight: var(--small); white-space: nowrap; }
+.choice[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--page); font-weight: 600; }
+.field { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.25rem; } .field > span:first-child { color: var(--second); }
+.field input { width: 4.25rem; height: 2.25rem; padding: 0 .5rem; font: inherit; font-variant-numeric: tabular-nums; color: var(--text); background: var(--page); border: 1px solid var(--second); border-radius: var(--radius); -moz-appearance: textfield; appearance: textfield; }
+.field input::placeholder { color: var(--second); opacity: 1; } .field input::-webkit-inner-spin-button { display: none; }
+@media (max-width: 560px) { .fields { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); } .fields .field { flex-direction: column; align-items: stretch; gap: .25rem; } .fields input { width: 100%; } }
+@media (max-width: 12em) { .filter { white-space: normal; text-align: left; } }
+@media (max-width: 20em) { .filter, .choice { padding: 0 .5rem; } .choice { padding-block: .25rem; white-space: normal; text-align: left; } .field { flex-wrap: wrap; max-width: 100%; } .menu, .field select { min-width: 0; max-width: 100%; } } /* a small phone with larger text */
+@media (pointer: coarse) { .filter, .choice, .field, .field input { min-height: 2.75rem; } select, .field input { font-size: 1rem; } } /* 16px, or an iPhone zooms in */
+
 /* ------------------------------------------------------------ the list */
 #found { margin-top: 1.75rem; } /* everything above this stays put, whatever is searched or opened */
 .reading .split { display: grid; grid-template-columns: var(--columns); gap: 3rem; align-items: start; }
@@ -248,7 +271,7 @@ footer p { max-width: 74ch; }
   .reading .split { grid-template-columns: minmax(0, 1fr); }
   #detail { display: none; }
   .reading #detail { display: block; }
-  .reading :is(.top, .asked, #found, #tools, #shortlist, footer) { display: none; }
+  .reading :is(.top, .asked, #found, #filters, #tools, #shortlist, footer) { display: none; }
   .reading #detail { padding-bottom: 3rem; }
   .back .to { display: inline; } .back .shut { display: none; }
   .back {
