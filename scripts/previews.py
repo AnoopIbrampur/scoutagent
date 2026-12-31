@@ -23,36 +23,42 @@ from scout.config import PROJECT_ROOT  # noqa: E402
 from scout.search import DuckDBSearchBackend  # noqa: E402
 from scout.service import ScoutService, ensure_database  # noqa: E402
 from scripts import real_page  # noqa: E402
+from scripts.export_static import embed_font  # noqa: E402
 
 WEB = PROJECT_ROOT / "web"
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 QUERY = "D2 point guard under 6'3\" who can really pass"
 TONE = {"Sign": "good", "Pass": "warn"}
 CARD = """
-body { width: 1200px; height: 630px; max-width: none; padding: 60px 72px; overflow: hidden; display: flex; flex-direction: column; font-size: 26px; font-weight: 500; }
-.brand { display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 600; }
-.brand svg { width: 48px; height: 48px; }
-h1 { font-size: 67px; margin-top: 24px; white-space: nowrap; }
-.lede { font-size: 30px; font-weight: 400; margin-top: 10px; max-width: none; }
-.search { margin-top: auto; padding: 16px 28px; border-radius: 22px; box-shadow: 0 0 0 2px var(--line), 0 12px 40px rgb(var(--shadow) / .08); font-size: 28px; }
-.list { margin: 10px 28px -8px; }
-.list li { display: grid; grid-template-columns: 1fr 1fr 120px 90px; gap: 24px; align-items: center; padding: 12px 0; }
-.list li + li { border-top: 2px solid var(--line); }
-.list .chip { font-size: 22px; padding: 4px 16px; justify-self: start; }
-.list .name { font-size: 28px; } .list .sub { font-size: 24px; } .list .num { font-size: 28px; font-weight: 600; text-align: right; }
-.gaps { margin-top: auto; background: var(--surface); border-radius: 22px; padding: 18px 28px; }
-.gaps li { grid-template-columns: 430px 1fr; gap: 32px; min-height: 66px; font-size: 26px; }
-.gaps .value { display: none; }
-.gap { background-size: 3px 100%; } .gap::before { height: 4px; top: calc(50% - 2px); }
-.gap::after { width: 22px; height: 22px; left: calc(var(--dot) - 11px); top: calc(50% - 11px); box-shadow: 0 0 0 4px var(--surface); }
-.gaps .axis { margin: 0; font-size: 22px; } .gaps .axis .ends { grid-column: 2; }
+html { font-size: 27px; }
+body { width: 1200px; height: 630px; padding: 48px 72px 52px; overflow: hidden; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 16px; font-size: 38px; }
+.brand svg { width: 46px; height: 46px; }
+h1 { font-size: 82px; margin-top: 22px; white-space: nowrap; }
+.lede { font-size: 28px; margin-top: 12px; max-width: none; display: flex; justify-content: space-between; align-items: center; }
+.lede .key { font-size: 23px; }
+#shortlist, .results { margin-top: auto; } .results li { min-height: 78px; }
 """
 
 
 def card(body: str) -> str:
     icon = (WEB / "icon.svg").read_text()
-    return (f"<!doctype html><meta charset='utf-8'><style>{(WEB / 'style.css').read_text()}{CARD}</style>"
+    css = embed_font((WEB / "style.css").read_text()).replace("(prefers-color-scheme: dark)", "not all")  # light, whatever this Mac is set to
+    return (f"<!doctype html><meta charset='utf-8'><style>{css}{CARD}</style>"
             f"<p class='brand'>{icon}ScoutAgent</p>{body}")
+
+
+def row(place: int, p: dict) -> str:
+    """One player, drawn the way app.js draws him in the shortlist."""
+    s, call = p["summary"], p["agency"]["call"]
+    a, t = s["attention_score"], s["translation_score"]
+    if a > t:
+        raise SystemExit("The preview shows overlooked players, so Translation should be above Attention.")
+    return (f"<li><a><span class='rank'>{place}</span><span class='who'><span class='name'>{html.escape(s['name'])}</span>"
+            f"<span class='sub'>{s['height']} {s['division']} {s['position']}, {html.escape(s['school'])}</span></span>"
+            f"<span class='gap' style='--a:{a};--t:{t}'><span class='run'></span><span class='dot hollow a'></span><span class='dot t'></span>"
+            f"<span class='at a low'>{a:.1f}</span><span class='at t high'>{t:.1f}</span></span>"
+            f"<span class='under num'>{s['underrated_score']:.1f}</span><span class='call {TONE.get(call, '')}'>{call}</span></a></li>")
 
 
 def home_card() -> str:
@@ -61,22 +67,17 @@ def home_card() -> str:
         ensure_database(db)
         backend = DuckDBSearchBackend(db, dataset="synthetic")
         svc = ScoutService(backend=backend, db_path=db)
-        rows = [svc.player(r["player_id"]) for r in svc.search(QUERY)["results"][:3]]
-    items = "".join(
-        f"<li><span class='name'>{html.escape(p['summary']['name'])}</span>"
-        f"<span class='sub'>{p['summary']['position']} · {p['summary']['height']} · {html.escape(p['summary']['school'])}</span>"
-        f"<span class='chip {TONE.get(p['agency']['call'], '')}'>{p['agency']['call']}</span>"
-        f"<span class='num'>{p['summary']['underrated_score']:.1f}</span></li>" for p in rows)
-    return card(f"<h1>Find the players attention missed.</h1><p class='lede'>Demo with made-up players</p>"
-                f"<p class='search'>{html.escape(QUERY)}</p><ul class='list'>{items}</ul>")
+        players = [svc.player(r["player_id"]) for r in svc.search(QUERY)["results"][:3]]
+    return card("<h1>Find the players attention missed.</h1><div class='lede'>A demo with made-up players"
+                "<p class='key'><span><i class='dot hollow'></i>Attention</span><span><i class='dot'></i>Stats against D1</span></p></div>"
+                f"<section id='shortlist'><ol>{''.join(row(i, p) for i, p in enumerate(players, 1))}</ol></section>")
 
 
 def real_card() -> str:
     v = real_page.values(json.loads(real_page.RESULT.read_text()))  # stops if the wording no longer fits the result
-    axis = (f"<li class='axis'><span class='ends'><span>‹ Worse</span><span class='zero' style='--at:{v['zero']}%'>"
-            "Points per game</span><span>Better ›</span></span></li>")
     return card("<h1>Does it work on real players?</h1><p class='lede'>The score did not beat points per game.</p>"
-                f"<ul class='gaps'>{v['chart']}{axis}</ul>")
+                f"<ul class='results'>{v['chart']}</ul><div class='axis'><span></span><span class='ends'><span>‹ Worse</span>"
+                f"<span class='zero' style='--at:{v['zero']}%'>Points per game</span><span>Better ›</span></span><span></span></div>")
 
 
 def icon_card() -> str:
