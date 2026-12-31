@@ -162,7 +162,7 @@ const overview = (p) => [
   el("ul", { class: "rows" }, rows(p.reasons), rows([p.concern], "Biggest concern")),
   heading("Against D1 players at his position"),
   el("div", { class: "scale", "aria-hidden": "true" }, el("span"),
-    el("span", { class: "ends" }, el("span", {}, "Below average"), el("span", {}, "Above")), el("span")),
+    el("span", { class: "ends" }, el("span", {}, "Below"), el("span", {}, "Above")), el("span")),
   el("ul", { class: "chart" }, p.chart.map(([label, pct, text, counts]) => el("li", { class: counts ? "" : "context" },
     el("span", { class: "label" }, label),
     el("span", { class: "gap", "aria-hidden": "true", style: { "--a": 50, "--t": pct } }, el("span", { class: "run" }), el("span", { class: "dot t" })),
