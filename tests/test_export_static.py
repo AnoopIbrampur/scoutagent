@@ -15,7 +15,7 @@ import pytest
 from scout.config import PROJECT_ROOT
 from scout.sportsdataverse import REAL_DIR
 from scripts import real_page
-from scripts.export_static import INDEX_COLUMNS, export, split_fact, synergy_cell
+from scripts.export_static import INDEX_COLUMNS, add_version, export, split_fact, synergy_cell
 
 
 @pytest.fixture(scope="module")
@@ -44,8 +44,8 @@ def test_only_the_synthetic_players_are_exported(site) -> None:
 def test_player_page_agrees_with_its_report(site) -> None:
     for path in (site / "site/data/players").glob("*.json"):
         p = read(path)
-        tiles = {label: value for label, value, _ in p["tiles"]}
-        assert f"Translation {tiles['Translation']}, Underrated {tiles['Underrated']}" in p["report"]
+        assert f"Translation {p['scores']['translation']}, Underrated {p['scores']['underrated']}" in p["report"]
+        assert f"Attention {p['scores']['attention']} from " in " ".join(p["notes"])
         assert all(f"{what}: {detail}" in p["report"] for what, detail in p["reasons"])
         assert p["call"] in ("Sign", "Watch", "Pass") and p["fits"] and p["synergy"]["tables"]["offense"]
         assert "API key" not in json.dumps(p)  # server-side notes mean nothing on a static page
@@ -70,9 +70,26 @@ def test_page_search_matches_python(site) -> None:
     assert run.returncode == 0, run.stdout[-3000:]
 
 
+def test_every_file_link_carries_the_same_version(site) -> None:
+    pages = {p.name: p.read_text() for p in (site / "site").glob("*.html")}
+    links = [link for text in pages.values() for link in re.findall(r'(?:href|src)="((?!https?:|data:|#)[^"]+\.(?:css|js|json)[^"]*)"', text)]
+    links += re.findall(r'from "\./([^"]+)"', (site / "site/app.js").read_text())
+    assert len(links) == 7 and len({link.partition("?v=")[2] for link in links}) == 1 and all("?v=" in link for link in links)
+    assert all((site / "site" / link.partition("?")[0]).is_file() for link in links)
+    assert "fetch(path + version)" in (site / "site/app.js").read_text()
+
+
+def test_the_version_changes_with_any_file(tmp_path) -> None:
+    def build(folder, styles: str) -> str:
+        shutil.copytree(PROJECT_ROOT / "web", folder)
+        (folder / "style.css").write_text(styles)
+        return add_version(folder)
+    assert build(tmp_path / "a", "a") == build(tmp_path / "b", "a") != build(tmp_path / "c", "b")
+
+
 # --------------------------------------------------------------------------- the real-player test page
 def test_the_real_player_page_shows_the_committed_result(site) -> None:
-    page = html.unescape((site / "site/real-players.html").read_text())
+    page = re.sub("</?code>", "", html.unescape((site / "site/real-players.html").read_text()))
     r = read(real_page.RESULT)
     main, quarter = real_page.by_score(r, real_page.MAIN), real_page.by_score(r, real_page.QUARTER)
     assert "{{" not in page and "did not beat points per game" in page and "860 real players" in page
@@ -120,7 +137,7 @@ def real_names_in(folder, names: set[str]) -> dict[str, set[str]]:
     """File -> the real names in it. Compares runs of 2 to 5 words, so it is quick over many files."""
     found = {}
     for f in folder.rglob("*"):
-        if f.is_file():
+        if f.is_file() and f.suffix != ".png":  # pictures are drawn from the made-up players: scripts/previews.py
             words = re.findall(r"[^\W_][\w'’.-]*", html.unescape(f.read_text()))
             runs = {" ".join(words[i:i + n]).rstrip(".,'’-") for n in range(2, 6) for i in range(len(words) - n + 1)}
             if hit := runs & names:
@@ -135,10 +152,8 @@ def test_the_name_scan_finds_a_planted_name(tmp_path) -> None:
 
 @pytest.mark.skipif(not list(REAL_DIR.glob("player_box_*.parquet")), reason="needs the real rosters, which stay on one Mac")
 def test_no_real_player_name_reaches_the_site(site) -> None:
-    from scripts.generate_seed_data import generate_players
     files = [str(f) for f in [*REAL_DIR.glob("player_box_*.parquet"), *REAL_DIR.glob("live/current/player_box_*.parquet")]]
     names = {n.strip().rstrip(".") for (n,) in duckdb.sql(
         f"select distinct athlete_display_name from read_parquet({files}, union_by_name=true) where athlete_display_name is not null").fetchall()}
     names = {n for n in names if " " in n and all(re.search(r"[^\W\d_]", w) for w in n.split())}  # the source has fillers like "3 3"
-    names -= set(generate_players()[0]["name"])  # a made-up name can match someone by chance
     assert len(names) > 50_000 and real_names_in(site / "site", names) == {}

@@ -4,33 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Does it work on real players? · ScoutAgent</title>
-<meta name="description" content="ScoutAgent's score was tested on {{players}} real players who moved up within D1. It did not beat points per game.">
+<meta name="description" content="ScoutAgent’s score was tested on {{players}} real players who moved up within D1. It did not beat points per game.">
+<meta property="og:site_name" content="ScoutAgent">
 <meta property="og:title" content="Does ScoutAgent work on real players?">
 <meta property="og:description" content="A test on {{players}} real players who moved up within D1. The score did not beat points per game.">
 <meta property="og:type" content="article">
+<meta property="og:url" content="https://anoopibrampur.github.io/scoutagent/real-players.html">
+<meta property="og:image" content="https://anoopibrampur.github.io/scoutagent/previews/real-players.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Does it work on real players? The score did not beat points per game.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏀%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="previews/icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="article">
-<header class="hero">
-  <p class="overline"><a href="./">‹ ScoutAgent</a></p>
-  <h1>Does it work on real players?</h1>
-  <p class="lede">The score did not beat points per game. It was tested on {{players}} real players who moved to a stronger D1 program in 2025 or 2026, to see who would earn minutes there.</p>
+<header class="top">
+  <p class="brand"><a href="./">ScoutAgent</a></p>
+  <nav class="links" aria-label="More"><a href="./">Search players</a></nav>
+  <div class="intro">
+    <h1>Does it work on real players?</h1>
+    <p class="lede">The score did not beat points per game. It was tested on {{players}} real players who moved to a stronger D1 program in 2025 or 2026, to see who would earn minutes there.</p>
+  </div>
 </header>
 
 <main>
   <section>
     <h2>The result</h2>
-    <p><strong>The box-score part of this demo's score did worse than points per game.</strong> It trailed by {{demo_gap}} in rank correlation (95% interval {{demo_near}} to {{demo_far}} worse).</p>
+    <p><strong>The box-score part of this demo’s score did worse than points per game.</strong> It trailed by {{demo_gap}} in rank correlation (95% interval {{demo_near}} to {{demo_far}} worse).</p>
     <p><strong>A refitted version did not beat it either.</strong> Its weights were learned from players who moved up in earlier years. The difference was {{refit_edge}} (95% interval {{refit_low}} to {{refit_high}}). To win, that whole interval had to be above zero.</p>
     <figure>
       <figcaption>
         <h3>Difference from points per game</h3>
         <p class="note">How well each one ranked players by minutes at the new school, in rank correlation. The dot is the result, and the line is its 95% interval.</p>
       </figcaption>
-      <p class="legend"><span class="key"></span>ScoutAgent <span class="key other"></span>Simple comparison</p>
-      <ul class="gaps">
+      <p class="key"><span><i class="dot"></i>ScoutAgent</span><span><i class="dot other"></i>Simple comparison</span></p>
+      <ul class="results">
 {{chart}}
       </ul>
       <div class="axis" aria-hidden="true"><span></span><span class="ends"><span>‹ Worse</span><span class="zero" style="--at:{{zero}}%">Points per game</span><span>Better ›</span></span><span></span></div>
@@ -39,32 +50,36 @@
 
   <section>
     <h2>In plain numbers</h2>
-    <p>Take the top quarter of players by each score. How many became rotation players, averaging 15 or more minutes over all of the new team's games? "Everyone" is all {{players}} who moved up.</p>
-    <dl class="tiles">
-{{tiles}}
-    </dl>
+    <p>Take the top quarter of players by each score. How many became rotation players, averaging 15 or more minutes over all of the new team’s games?</p>
+    <figure>
+      <ul class="results">
+{{shares}}
+      </ul>
+      <div class="axis" aria-hidden="true"><span></span><span class="ends"><span>50%</span><span class="zero" style="--at:{{everyone_at}}%">Everyone, {{everyone}}</span><span>90%</span></span><span></span></div>
+    </figure>
+    <p class="note">The lines are 95% intervals. Everyone, at {{everyone}}, is all {{players}} who moved up.</p>
   </section>
 
   <section>
     <h2>A second question</h2>
-    <p>If you already know a player's minutes at his old school, does a score add anything about his minutes at the new one? The refitted score did ({{extra}}, 95% interval {{extra_low}} to {{extra_high}}), and so did points per game ({{ppg_extra}}, 95% interval {{ppg_extra_low}} to {{ppg_extra_high}}). The test wasn't set up to say which adds more, and this doesn't change the main result.</p>
+    <p>If you already know a player’s minutes at his old school, does a score add anything about his minutes at the new one? The refitted score did ({{extra}}, 95% interval {{extra_low}} to {{extra_high}}), and so did points per game ({{ppg_extra}}, 95% interval {{ppg_extra_low}} to {{ppg_extra_high}}). The test wasn’t set up to say which adds more, and this doesn’t change the main result.</p>
   </section>
 
   <section>
     <h2>How it was tested</h2>
     <ul class="bullets">
       <li>The rules, including what counts as a win, were written down first.</li>
-      <li>The weights, the code and every player's score were frozen before the results were opened.</li>
-      <li>The final test was run once, and it's reported here the way it came out.</li>
+      <li>The weights, the code and every player’s score were frozen before the results were opened.</li>
+      <li>The final test was run once, and it’s reported here the way it came out.</li>
     </ul>
     <p><a href="https://github.com/AnoopIbrampur/scoutagent/blob/main/docs/REAL_RESULTS.md">Read the full results</a> or <a href="https://github.com/AnoopIbrampur/scoutagent/blob/main/docs/REAL_TEST_PLAN.md">the rules set in advance</a>.</p>
   </section>
 
   <section>
-    <h2>What this can't show</h2>
+    <h2>What this can’t show</h2>
     <ul class="bullets">
-      <li><strong>Anything about D2, D3 or NAIA players.</strong> Every move here was from one D1 school to another. The demo's adjustments for lower levels are untested.</li>
-      <li><strong>The rest of the demo's score.</strong> The Synergy stats, which are {{synergy_share}} of it, and the Attention and Underrated scores weren't in this data.</li>
+      <li><strong>Anything about D2, D3 or NAIA players.</strong> Every move here was from one D1 school to another. The demo’s adjustments for lower levels are untested.</li>
+      <li><strong>The rest of the demo’s score.</strong> The Synergy stats, which are {{synergy_share}} of it, and the Attention and Underrated scores weren’t in this data.</li>
       <li><strong>Whether it finds players nobody wanted.</strong> Everyone here had already been picked by a stronger program.</li>
       <li><strong>Who played well.</strong> Minutes show what a coach decided, and that depends on the rest of the team too.</li>
     </ul>
@@ -72,8 +87,8 @@
 
   <section>
     <h2>All the numbers</h2>
-    <div class="table-wrap" role="region" tabindex="0" aria-label="Results for every score">
-      <table>
+    <div>
+      <table aria-label="Results for every score">
         <thead><tr><th scope="col">Score before the move</th><th scope="col">Rank correlation</th><th scope="col">Difference from points per game</th><th scope="col">Top quarter who became rotation players</th></tr></thead>
         <tbody>
 {{table}}
@@ -86,7 +101,7 @@
 
 <footer>
   <p>This page shows combined results only, never a player or a school. Every player and school in the rest of the demo is made up.</p>
-  <p>Data: <a href="https://github.com/sportsdataverse/sportsdataverse-data/releases">SportsDataverse</a> (sportsdataverse.org), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The figures are this project's own calculations from it. The underlying data comes from ESPN and the NCAA, whose own terms still apply. This is a personal project, and neither of them is involved in it.</p>
+  <p>Data: <a href="https://github.com/sportsdataverse/sportsdataverse-data/releases">SportsDataverse</a> (sportsdataverse.org), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The figures are this project’s own calculations from it. The underlying data comes from ESPN and the NCAA, whose own terms still apply. This is a personal project, and neither of them is involved in it.</p>
 </footer>
 </body>
 </html>

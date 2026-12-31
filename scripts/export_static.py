@@ -6,13 +6,13 @@ Run:  python -m scripts.export_static                      -> build/site
 
 What goes where:
   build/site/data/index.json      one compact row per player + the search rules
-  build/site/data/players/ID.json one player's page: tiles, reasons, fits, Synergy, report
+  build/site/data/players/ID.json one player's page: scores, reasons, fits, Synergy, report
   build/site/*                    the page itself, copied from web/
 
 The page never scores anything. It parses a query and filters/ranks these rows, using the
 same patterns and weights as scout/ (exported below, not retyped). Numbers people read are
 formatted here too, because Python and JavaScript round ties differently (4.625 -> 4.62
-in one and 4.63 in the other), and the tiles have to agree with the report.
+in one and 4.63 in the other), and the page has to agree with the report.
 
 Only synthetic players are ever exported: they are generated from scratch into a temporary
 database on every run, and real rosters and Synergy exports are never loaded. The page about the
@@ -26,8 +26,11 @@ import os
 os.environ["ANTHROPIC_API_KEY"] = ""  # before scout.config loads .env: no paid calls from a build
 
 import argparse  # noqa: E402
+import base64  # noqa: E402
+import hashlib  # noqa: E402
 import itertools  # noqa: E402
 import json  # noqa: E402
+import re  # noqa: E402
 import shutil  # noqa: E402
 import tempfile  # noqa: E402
 from concurrent.futures import ProcessPoolExecutor  # noqa: E402
@@ -46,11 +49,13 @@ from scripts import real_page  # noqa: E402
 
 WEB_DIR = PROJECT_ROOT / "web"
 OUT_DIR = PROJECT_ROOT / "build" / "site"
+FONT = "fonts/BigShoulders-Bold.ttf"
 WORKERS = min(8, max(2, (os.cpu_count() or 4) - 2))  # leave a couple of cores free
 GOOD_RATINGS, WEAK_RATINGS = ("Excellent", "Very Good"), ("Below Average", "Poor")
 RANK_STATS = sorted({s for stats in EMPHASIS_STATS.values() for s in stats})
 INDEX_COLUMNS = ["id", "name", "school", "division", "position", "height_in", "height",
-                 "t", "u", "t_text", "u_text", "call"]
+                 "t", "u", "a", "t_text", "u_text", "a_text", "call"]
+YEARS = {"FR": "freshman", "SO": "sophomore", "JR": "junior", "SR": "senior", "GR": "graduate student"}
 
 
 class ExportError(RuntimeError):
@@ -83,9 +88,9 @@ def index_rows(backend: DuckDBSearchBackend) -> list[list[Any]]:
     rows = []
     for _, r in backend.scored.iterrows():
         s = player_summary(r)
-        t, u = to_python(r["translation_score"]), to_python(r["underrated_score"])
+        t, u, a = (to_python(r[k]) for k in ("translation_score", "underrated_score", "attention_score"))
         rows.append([s["player_id"], s["name"], s["school"], s["division"], s["position"], s["height_in"],
-                     s["height"], t, u, score(s["translation_score"]), score(s["underrated_score"]),
+                     s["height"], t, u, a, score(s["translation_score"]), score(s["underrated_score"]), score(s["attention_score"]),
                      representation_call(t, u)[0], *(to_python(r[f"pct_{k}"]) for k in RANK_STATS)])
     return rows
 
@@ -126,11 +131,10 @@ def synergy_page(syn: dict[str, list[dict[str, Any]]] | None) -> dict[str, Any] 
     o, d = total["offense"], total["defense"]
     tiles, ratings = [], []
     if o:
-        tiles += [["Points / poss.", f"{o['ppp']:.3f}", "Scored when he uses one"],
-                  ["Shot-making", f"{o['ssm']:+.2f}", "Per shot, over what was expected"],
-                  ["Turnover rate", f"{100 * o['to_pct']:.1f}%", "Of his possessions"]]
+        tiles += [["Points per possession", f"{o['ppp']:.3f}"], ["Shot-making over expected", f"{o['ssm']:+.2f}"],
+                  ["Turnover rate", f"{100 * o['to_pct']:.1f}%"]]
     if d:
-        tiles.append(["Allowed / poss.", f"{d['ppp']:.3f}", "When he is the defender"])
+        tiles.append(["Allowed per possession", f"{d['ppp']:.3f}"])
     for side, row in (("Offense", o), ("Defense", d)):
         if row and row["rating"]:
             tone = "good" if row["rating"] in GOOD_RATINGS else "warn" if row["rating"] in WEAK_RATINGS else ""
@@ -151,27 +155,26 @@ def player_page(svc: ScoutService, player_id: str) -> dict[str, Any]:
     if problems := {k: v for k, v in run_checks(markdown, facts).items() if v}:
         raise ExportError(f"Report for {player_id} failed the fact check: {problems}")
 
-    count = lambda v: "?" if v is None else f"{v:,.0f}"  # noqa: E731
+    def plural(v: float | None, thing: str) -> str:
+        return f"{'?' if v is None else f'{v:,.0f}'} {thing}{'' if v == 1 else 's'}"
+
     notes = [*exp["notes"],
              "Underrated is Translation minus Attention, rescaled to 0–100",
-             f"Attention {score(s['attention_score'])} from {count(raw['recruiting_stars'])}★ and "
-             f"{count(raw['news_mentions_90d'])} news mentions (90 days)",
-             f"Marketability {score(s['marketability_score'])} from {count(raw['social_followers'])} followers"]
+             f"Attention {score(s['attention_score'])} from {plural(raw['recruiting_stars'], 'recruiting star')} and "
+             f"{plural(raw['news_mentions_90d'], 'news mention')} in 90 days",
+             f"Marketability {score(s['marketability_score'])} from {plural(raw['social_followers'], 'follower')}"]
     three = "–" if raw["three_pct"] is None else f"{100 * raw['three_pct']:.1f}%"
     return {
         "id": player_id, "name": s["name"], "call": ag["call"], "call_reason": ag["call_reason"],
-        "meta": f"{s['height']} {s['position']} · {s['school']} · {s['division']} {s['conference'] or ''} · {s['class_year']}",
-        "tiles": [
-            ["Translation", score(s["translation_score"]), "His adjusted stats against D1 players"],
-            ["Underrated", score(s["underrated_score"]),
-             "Translation minus attention"],
-            ["Marketability", score(s["marketability_score"]), "Social following vs. all players"],
-            ["PPG", f"{raw['points_pg']:.1f}", "Points per game"]],
+        "meta": f"{s['height']} {s['position']}, {s['school']}, {s['division']} {s['conference'] or ''}".rstrip()
+                + f", {YEARS.get(s['class_year'], s['class_year'])}",
+        "scores": {"translation": score(s["translation_score"]), "attention": score(s["attention_score"]),
+                   "underrated": score(s["underrated_score"]), "marketability": score(s["marketability_score"])},
         "reasons": [split_fact(f["text"]) for f in exp["top_factors"]],
         "concern": split_fact(exp["top_concern"]["text"]),
         "chart": [[c["label"], c["percentile"], f"{float(row['pct_' + c['stat']]):.0f}", c["weight"] > 0]
                   for c in sorted(p["percentiles_vs_d1_position"], key=lambda c: -c["percentile"])],
-        "box": [["RPG", f"{raw['rebounds_pg']:.1f}"], ["APG", f"{raw['assists_pg']:.1f}"],
+        "box": [["PPG", f"{raw['points_pg']:.1f}"], ["RPG", f"{raw['rebounds_pg']:.1f}"], ["APG", f"{raw['assists_pg']:.1f}"],
                 ["TS%", f"{100 * der['ts_pct']:.1f}%"], ["AST/TO", f"{der['ast_to']:.2f}"], ["3P%", three]],
         "notes": notes,
         "leverage": [split_fact(lv) for lv in ag["leverage"]],
@@ -240,6 +243,30 @@ def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
 
 
+def embed_font(css: str) -> str:
+    """Put the typeface inside the stylesheet, so a headline is never drawn in one font and then redrawn in another."""
+    data = base64.b64encode((WEB_DIR / FONT).read_bytes()).decode()
+    text, n = re.subn(re.escape(f'url("{FONT}")'), f'url("data:font/ttf;base64,{data}")', css)
+    if n != 1:
+        raise ExportError(f"style.css should load {FONT} exactly once, not {n} times")
+    return text
+
+
+def add_version(out: Path) -> str:
+    """Put ?v=<hash of the whole site> on the page's own files, so an update never meets a saved old copy.
+
+    GitHub Pages lets browsers keep files for ten minutes. Without this, a new page can load with
+    yesterday's styles. app.js passes the same version on to every data file it asks for.
+    """
+    files = sorted(f for f in out.rglob("*") if f.is_file())
+    version = hashlib.sha256(b"".join(f.relative_to(out).as_posix().encode() + f.read_bytes() for f in files)).hexdigest()[:10]
+    for page in out.glob("*.html"):
+        page.write_text(re.sub(r'((?:href|src)="(?:style\.css|search\.js|app\.js|data/index\.json))"', rf'\1?v={version}"', page.read_text()))
+    script = out / "app.js"
+    script.write_text(script.read_text().replace('from "./search.js"', f'from "./search.js?v={version}"'))
+    return version
+
+
 def export(out: Path = OUT_DIR, parity: Path | None = None, limit: int | None = None, workers: int = WORKERS) -> int:
     """Build the site into `out`. `limit` writes only that many player files (for tests)."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -251,6 +278,8 @@ def export(out: Path = OUT_DIR, parity: Path | None = None, limit: int | None = 
             shutil.rmtree(out)
         shutil.copytree(WEB_DIR, out)
         real_page.fill(out / "real-players.html")
+        (out / "style.css").write_text(embed_font((out / "style.css").read_text()))
+        (out / FONT).unlink()  # it's in the stylesheet now; its license stays beside it
         players_dir = out / "data" / "players"
         players_dir.mkdir(parents=True)
         write_json(out / "data" / "index.json", {
@@ -263,6 +292,7 @@ def export(out: Path = OUT_DIR, parity: Path | None = None, limit: int | None = 
             list(pool.map(_write_player, [(i, str(players_dir)) for i in ids], chunksize=10))
             if cases:
                 cases.result()
+    add_version(out)
     return len(ids)
 
 
