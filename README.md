@@ -1,21 +1,43 @@
 # ScoutAgent
 
-ScoutAgent finds college basketball players that recruiters overlook, and shows an agency what to do about them.
+ScoutAgent searches college basketball players in plain English and scores how their stats might carry over to a stronger team. I tested that score on real transfers, and it did not beat points per game.
 
-**[Try it in your browser](https://anoopibrampur.github.io/scoutagent/)**. There's nothing to install or sign in to.
+## What the real test found
+
+**The score did not beat points per game.** I took 860 real players who moved to a stronger D1 program in 2025 or 2026, scored each one on the season before he moved, and checked who earned minutes. The new weights and the number to beat came from earlier moves, 2016 to 2024. Those and the rules were fixed before I opened any 2025 or 2026 outcome, and the test ran once.
+
+| Top quarter by | Became rotation players |
+|---|---|
+| Minutes share before the move | 77% |
+| Points per game | 75% |
+| ScoutAgent, weights refitted on 2016 to 2024 moves | 74% |
+| ScoutAgent, original weights | 65% |
+| Everyone who moved up | 58% |
+
+A rotation player averaged 15 or more minutes over all of his new team's games.
+
+On the main measure, rank correlation with minutes at the new school, the refitted score's difference from points per game was +0.002, with a 95% interval from -0.044 to +0.053. A win needed the whole interval above zero. The original weights did worse than points per game, by 0.080 [-0.151, -0.008].
+
+These were all moves within D1, so they say nothing about D2, D3 or NAIA players. The [results page](https://anoopibrampur.github.io/scoutagent/real-players.html) has the charts, and [docs/REAL_RESULTS.md](docs/REAL_RESULTS.md) has every number and what the test can't show. The next check, on players who moved up for the 2027 season, is [already frozen](docs/LIVE_CHECK_2027.md).
+
+That result changed the tool. On real players, points per game and minutes come first and the score comes last.
+
+## Two versions
+
+**[The web demo](https://anoopibrampur.github.io/scoutagent/)** runs in your browser with nothing to install. Every player and school in it is made up.
 
 [![A search for a D2 point guard. The headline and search box are at the top. Below them, the matching players are on the left, and the open player's leverage points and best-fit D1 programs are on the right.](docs/screenshot.png)](https://anoopibrampur.github.io/scoutagent/)
 
-Attention follows big programs, not performance, so good players at small schools get missed. Type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"" and you get a ranked shortlist. Two scores drive it:
+**[The real-player app](#real-players-on-your-own-computer)** runs on my own computer with this season's D1 players. It has the same kind of search, plus shot tables, written reports, game logs, the latest games and a watchlist. It makes no sign, watch or pass calls. The names and data stay out of this repo.
+
+In the demo, type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"" and you get a ranked shortlist. Two scores drive it:
 
 - **Translation:** how do his level-adjusted stats compare with D1 players at his position?
 - **Underrated:** how much better is he than the attention he gets?
 
-Open a player and you'll see a Sign, Watch or Pass call, the D1 programs where he'd fit, and the numbers to lead with when you talk to them. He also gets a written scouting report, and every number in it is checked against his data.
+Open a player and you'll see a Sign, Watch or Pass call, the D1 programs where he'd fit, and the numbers to lead with when you talk to them. He also gets a written scouting report, and every number in it is checked against his data. The calls and fits exist only for made-up players.
 
-The players and schools are all made up. Most stats sites don't allow scraping, so a generator builds 600 players and hides 15 good ones among them to see if the scoring finds them. It does, but that isn't proof it works on real players (see [what the validation shows](#what-the-validation-shows) and the [known limitations](#known-limitations)). It can read real Synergy exports. None are in this repo.
-
-It started as a practice build for a hackathon. The notes from that are in [docs/hackathon-notes.md](docs/hackathon-notes.md).
+It can also read real Synergy exports. None are in this repo. It started as a practice build for a hackathon, and the notes from that are in [docs/hackathon-notes.md](docs/hackathon-notes.md).
 
 ## The agency view
 
@@ -51,13 +73,13 @@ Every constant lives in `scout/config.py` (`SCORING_CONFIG` and `POSITION_WEIGHT
 
 7. **Explanations.** The top three factors are ranked by `weight × (percentile − 50)`. The top concern is the weakest stat, turnover rate included.
 
-### What the validation shows
+### How we check the code
 
-All 15 planted gems rank in the top 50 (the target was 10), and all of them sit in the top 22. Three of the 10 decoys still reach the top 50, down from five when followers still counted toward Attention. With only two coarse attention signals left (stars and news), many players share an attention score, which spreads the gems out a little more than before. This shows the pipeline is wired correctly and the adjustments push the right way. It doesn't show the weights are right. The gems were built with an efficiency edge, and the weights reward efficiency, so passing was always likely. Checking them properly takes real data on players who moved up a level, which is what the next section is for.
+The demo has 600 made-up players, and 15 of them are good ones hidden on purpose, to see if the scoring finds them. All 15 planted gems rank in the top 50 (the target was 10), and all of them sit in the top 22. Three of the 10 decoys still reach the top 50, down from five when followers still counted toward Attention. With only two coarse attention signals left (stars and news), many players share an attention score, which spreads the gems out a little more than before. This shows the pipeline is wired correctly and the adjustments push the right way. It doesn't show the weights are right. The gems were built with an efficiency edge, and the weights reward efficiency, so passing was always likely. The [real test](#what-the-real-test-found) is what checks them, and there they lost to points per game.
 
-## Checking the scoring against real transfers
+## Checking the small-school adjustments
 
-The planted-gems test can't tell you whether the weights or level factors are right. Players who actually moved from D2, D3 or NAIA up to D1 can. `scripts/validate_transfers.py` takes one row per move-up (his last small-school season and his first D1 season) and answers two questions.
+The real test covered moves within D1. Whether the D2, D3 and NAIA adjustments are right is still open, because it takes players who actually moved from those levels up to D1. `scripts/validate_transfers.py` takes one row per move-up (his last small-school season and his first D1 season) and answers two questions.
 
 **Are the level factors right?** For each division it compares the production that actually carried over to D1 with what the factors predicted, and suggests a corrected factor with a 95% interval. It also accounts for the conference he came from and the one he joined.
 
