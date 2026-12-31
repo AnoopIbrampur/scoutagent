@@ -1,19 +1,29 @@
-"""The site's design rules, checked on the files themselves, so a later edit can't quietly break them."""
+"""The site's design rules, checked on the files themselves, so a later edit can't quietly break them.
+
+The last test opens the built pages in Google Chrome, because only a browser can say whether larger text still fits.
+"""
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import struct
+import subprocess
+from functools import partial
 from html.parser import HTMLParser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from itertools import product
+from queue import Queue
+from threading import Thread
 
 import pytest
 
 from scout.config import PROJECT_ROOT
 from scout.synergy import SYNERGY_COLUMNS
 from scripts import real_page
+from scripts.export_static import export
 
 WEB = PROJECT_ROOT / "web"
 SITE = "https://anoopibrampur.github.io/scoutagent/"
@@ -193,3 +203,76 @@ def test_problems_are_said_in_words() -> None:
     for words in ("Describe the player first", "That player isn't in this demo", "No players match", "Couldn't load the players",
                   "Couldn't load this player", "Biggest concern"):
         assert words in APP, words
+
+
+# --------------------------------------------------------------------------- larger text, set in the browser
+def test_the_layout_follows_the_text_size() -> None:
+    """In a media query em is the text size set in the browser, and rem is in a container query. A limit in px ignores that setting."""
+    article = CSS[CSS.index(".article section {"):]
+    assert "(max-width: 56.1875em)" in article and "(max-width: 40em)" in article and not re.search(r"width: [\d.]+px\)", article)
+    assert set(re.findall(r"@container \w+ \((?:min|max)-width: [\d.]+(\w+)\)", CSS)) == {"rem"}
+    # The search page's switch stays in px, because the script and the styles have to agree on it.
+    assert re.findall(r'"\(max-width: ([^)]+)\)"', APP) == ["899px"] and "@media (max-width: 899px)" in CSS and "@media (min-width: 900px)" in CSS
+    # Hiding what sticks out would pass the test below and still cut the text off.
+    assert not re.search(r"(?:^|[\s,}])(?:html|body|main)\b[^{}]*\{[^}]*overflow(?:-x)?:\s*(?:hidden|clip)", CSS)
+
+
+CHROME = next(filter(None, map(shutil.which, (os.environ.get("CHROME", ""), "google-chrome", "chromium", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"))), None)
+TEXT = {"16px": "100%", "20px": "125%", "24px": "150%", "32px": "200%"}
+WIDTHS = [320, 390, 768, 1024, 1280, 1440]
+MEASURE = """<!doctype html><meta charset="utf-8"><body><script type="module">
+const found = [];
+for (const [page, ready] of %s) for (const width of %s) {
+  const frame = Object.assign(document.createElement("iframe"), { src: page, width, height: 900 }), loaded = new Promise((done) => { frame.onload = done; });
+  document.body.append(frame);
+  await loaded;
+  const inside = frame.contentDocument, root = inside.documentElement;
+  for (let tries = 0; tries < 800 && !inside.querySelector(ready); tries++) await new Promise((next) => { setTimeout(next, 25); });
+  await inside.fonts.ready;
+  const styled = getComputedStyle(inside.body).marginTop === "0px", parts = [root, inside.querySelector("#shortlist")].filter(Boolean);
+  found.push([page, width, getComputedStyle(root).fontSize, styled && inside.querySelector(ready) ? Math.max(...parts.map((part) => part.scrollWidth - part.clientWidth)) : "never loaded"]);
+  frame.remove();
+}
+await fetch("/found", { method: "POST", body: JSON.stringify(found) });
+</script>"""
+
+
+class Site(SimpleHTTPRequestHandler):
+    """Serves the built site, and takes in what measure.html found."""
+
+    def do_POST(self) -> None:
+        self.server.found.put(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        self.send_response(204)
+        self.end_headers()
+
+    def log_message(self, *args) -> None:
+        pass
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # four browsers ask at once, and the usual 5 would turn some of them away
+
+
+@pytest.mark.skipif(CHROME is None, reason="Google Chrome is not installed")
+def test_larger_text_never_scrolls_a_page_sideways(tmp_path) -> None:
+    site = tmp_path / "scoutagent"  # the not-found page asks for its files at /scoutagent/
+    export(site, limit=1, workers=1)
+    player = next((site / "data/players").glob("*.json")).stem
+    pages = [("index.html", "#shortlist a"), ("index.html?q=D2+guard", "#shortlist a"), ("index.html?q=zzzz", "#shortlist a"), ("real-players.html", "table"), ("404.html", ".lede")]
+    pages += [(f"index.html?q=D2+guard&p={player}&s={tab}", ".tabs") for tab in ("overview", "fit", "synergy", "report")]
+    (site / "measure.html").write_text(MEASURE % (json.dumps(pages), WIDTHS))
+    with Server(("127.0.0.1", 0), partial(Site, directory=tmp_path)) as server:
+        server.found = Queue()
+        Thread(target=server.serve_forever, daemon=True).start()
+        browsers = [subprocess.Popen([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--use-mock-keychain",  # a throwaway profile, never the person's own
+                                      f"--user-data-dir={tmp_path / size}", f"--blink-settings=defaultFontSize={size.removesuffix('px')}", f"http://127.0.0.1:{server.server_port}/scoutagent/measure.html"],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for size in TEXT]
+        try:
+            rows = [row for _ in browsers for row in server.found.get(timeout=90)]
+        finally:
+            for browser in browsers:
+                browser.terminate()
+                browser.wait(timeout=30)
+            server.shutdown()
+    assert sorted((page, width, size) for page, width, size, _ in rows) == sorted((page, width, size) for (page, _), width, size in product(pages, WIDTHS, TEXT))
+    assert {f"{page} at {width}px wide with {TEXT[size]} text": over for page, width, size, over in rows if over != 0} == {}
