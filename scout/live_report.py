@@ -91,7 +91,7 @@ def shot_page(p: pd.Series, found: tuple[pd.DataFrame, pd.DataFrame] | None) -> 
 
     def rows(by: str, names: dict[str, str], top: str, bottom: str) -> list[list[str]]:
         his, theirs = (t.groupby(by)[["tries", "made", "passed"]].sum().reindex(names, fill_value=0) for t in (mine, group))
-        return [[name, *([percent(share(his.at[k, "tries"], total))] if by == "zone" else []), f"{his.at[k, top]} of {his.at[k, bottom]}",
+        return [[name, *([percent(share(his.at[k, "tries"], total)) if total >= ENOUGH else "–"] if by == "zone" else []), f"{his.at[k, top]} of {his.at[k, bottom]}",
                  percent(share(his.at[k, top], his.at[k, bottom])) if his.at[k, bottom] >= ENOUGH else "–",
                  percent(share(theirs.at[k, top], theirs.at[k, bottom]))] for k, name in names.items()]
 
@@ -101,7 +101,7 @@ def shot_page(p: pd.Series, found: tuple[pd.DataFrame, pd.DataFrame] | None) -> 
         "none": None,
         "from": {"title": "Where he shoots from", "columns": ["Shot", "Share", "Made", "FG%", f"D1 {who}"], "rows": rows("zone", ZONES, "made", "tries")},
         "passed": {"title": "Baskets a teammate set up", "columns": ["Shot", "Assisted", "Share", f"D1 {who}"], "rows": rows("kind", KINDS, "passed", "made")},
-        "note": f"{missing}At the rim means layups, dunks and tip-ins. Short twos are other shots inside {SHORT} feet. A percentage needs {ENOUGH} tries. "
+        "note": f"{missing}At the rim means layups, dunks and tip-ins. Short twos are other shots inside {SHORT} feet. A percentage needs {ENOUGH} shots. "
                 f"The last column is every D1 {who[:-1]} with {MIN_MINUTES}+ minutes, added together.",
         "limits": "This is play-by-play, not Synergy. The spots are marked by the scorer, so they're close rather than exact, and there's no pick-and-roll, post-up or isolation.",
     }
@@ -109,8 +109,8 @@ def shot_page(p: pd.Series, found: tuple[pd.DataFrame, pd.DataFrame] | None) -> 
 
 # --------------------------------------------------------------------------- the report
 def beats(p: pd.Series, column: str) -> str:
-    """The share of his group he beats, never written as all of them or none."""
-    return f"{min(max(p[f'pct_{column}'], 1), 99):.0f}%"
+    """The share of his group he beats."""
+    return live_page.short_of_all(p[f"pct_{column}"])
 
 
 def report_facts(board: Board, p: pd.Series, found: tuple[pd.DataFrame, pd.DataFrame] | None) -> dict[str, Any]:
@@ -118,14 +118,14 @@ def report_facts(board: Board, p: pd.Series, found: tuple[pd.DataFrame, pd.DataF
     facts: dict[str, Any] = {
         "player": {"height": height(p["height_in"])}, "d1_position_percentiles": {},
         "season": {c: stat(p, c) for c in (*live.COMPARED, "minutes_pg", "turnovers_pg", "three_att_pg", "fg_pct")},
-        "games": f"{p['games']:.0f}", "starts": f"{p['starts']:.0f}", "minutes": f"{p['minutes']:.0f}", "team": f"{p['team_pct']:.0f}%",
+        "games": f"{p['games']:.0f}", "starts": f"{p['starts']:.0f}", "minutes": f"{p['minutes']:.0f}", "team": live_page.short_of_all(p["team_pct"]),
         "beats": {c: beats(p, c) for c in live.COMPARED if pd.notna(p[f"pct_{c}"])},
         "rules": [live.LAST, 2 * live.LAST, MIN_MINUTES, HIGH, LOW],
     }
     if pd.notna(p["trend"]):
         facts["lately"] = {f"{when}_{s}": number(p[f"{when}_{s}"]) for when in ("last", "earlier") for s in ("points", "minutes")}
         facts["lately"] |= {"games": f"{p['earlier_games']:.0f}", "change": number(abs(p["trend"]))}
-    if found is not None and found[0]["tries"].sum():
+    if found is not None and found[0]["tries"].sum() >= ENOUGH:
         mine, group = found
         kinds = mine.groupby("kind")["tries"].sum().reindex(KINDS, fill_value=0)
         facts["shares"] = {k: f"{kinds[k] / kinds.sum():.0%}" for k in KINDS}

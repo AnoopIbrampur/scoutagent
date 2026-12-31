@@ -147,6 +147,11 @@ def stat(p: pd.Series, column: str) -> str:
     return number(p[column], "%" if column.endswith("_pct") else "{:.1f}")
 
 
+def short_of_all(v: float) -> str:
+    """The share of others he, or his team, is ahead of. Nobody is ahead of all of them, himself included."""
+    return f"{min(max(v, 1), 99):.0f}%"
+
+
 def ordinal(v: float) -> str:
     n = int(round(v))
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
@@ -389,7 +394,7 @@ def player_page(board: Board, folder: Path, player_id: str) -> dict[str, Any]:
         "tries": f"A game: {number(p['fg_att_pg'])} shots, {number(p['three_att_pg'])} threes and {number(p['ft_att_pg'])} free throws. "
                  "TS% is points per shot, counting threes and free throws.",
         "lately": lately(p), "chart": chart, "chart_title": f"Against D1 {group}", "chart_note": said,
-        "also": f"His team is stronger than {p['team_pct']:.0f}% of D1.",
+        "also": f"His team is stronger than {short_of_all(p['team_pct'])} of D1.",
         "score": number(p["score"]),
         "score_note": f"In a locked test on {test['players']} real players who moved up, this score {'beat' if test['beat'] else 'did not beat'} "
                       f"{BASELINE_NAME[test['baseline']]} at predicting who would earn minutes, so treat it as one more number, not a verdict.",

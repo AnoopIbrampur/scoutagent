@@ -86,3 +86,14 @@ def test_an_older_board_without_shots_can_still_be_rebuilt(made_up, tmp_path, mo
     live.write_json(folder / "current" / "board.json", live.build_board(folder / "current"))
     monkeypatch.setattr(live, "require_frozen_check", lambda: None)
     assert "Rebuilt" in live.refresh(live.build_board, folder, rebuild=True)
+
+
+def test_too_few_shots_get_no_shares(made_up) -> None:
+    p, (mine, group) = made_up.player("1000-2027-1"), live_report.shots_of(made_up, made_up.player("1000-2027-1"))
+    few = mine.head(1).assign(tries=live_report.ENOUGH - 1, made=2, passed=1), group
+    assert "shares" not in live_report.report_facts(made_up, p, few)
+    assert {r[1] for r in live_report.shot_page(p, few)["from"]["rows"]} == {"–"}
+
+
+def test_no_team_is_stronger_than_everyone() -> None:
+    assert [live_page.short_of_all(v) for v in (0, 0.2, 50, 99.7, 100)] == ["1%", "1%", "50%", "99%", "99%"]
