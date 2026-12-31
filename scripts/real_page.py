@@ -75,9 +75,8 @@ def values(result: dict[str, Any]) -> dict[str, str]:
         for s, r in ((s, main[s]) for s in CHART))
     everyone = quarter["all moves up"]["rate"]
     shares = "\n".join(
-        line(s, label, r["low"], r["rate"], r["high"], everyone, SHARES, percent(r["rate"]), f'{100 * r["low"]:.0f}% to {100 * r["high"]:.0f}%')
-        for s, label, r in ((s, label, quarter[s]) for s, label in
-                            (("points_pg", "Points per game"), ("refitted", "Refitted score"), ("shipped", "This demo’s score"))))
+        line(s, LABELS[s], r["low"], r["rate"], r["high"], everyone, SHARES, percent(r["rate"]), f'{100 * r["low"]:.0f}% to {100 * r["high"]:.0f}%')
+        for s, r in ((s, quarter[s]) for s in ("points_pg", "refitted", "shipped")))
 
     def difference(r: dict[str, Any]) -> str:
         return "–" if r["edge"] is None else f"{signed(r['edge'])} [{signed(r['edge_low'])}, {signed(r['edge_high'])}]"

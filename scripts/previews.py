@@ -27,7 +27,6 @@ from scripts.export_static import embed_font  # noqa: E402
 
 WEB = PROJECT_ROOT / "web"
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-QUERY = "D2 point guard under 6'3\" who can really pass"
 TONE = {"Sign": "good", "Pass": "warn"}
 CARD = """
 html { font-size: 27px; }
@@ -67,9 +66,9 @@ def home_card() -> str:
         ensure_database(db)
         backend = DuckDBSearchBackend(db, dataset="synthetic")
         svc = ScoutService(backend=backend, db_path=db)
-        players = [svc.player(r["player_id"]) for r in svc.search(QUERY)["results"][:3]]
+        players = [svc.player(r["player_id"]) for r in svc.search("")["results"][:3]]  # the same three that top the home page
     return card("<h1>Find the players attention missed.</h1><div class='lede'>A demo with made-up players"
-                "<p class='key'><span><i class='dot hollow'></i>Attention</span><span><i class='dot'></i>Stats against D1</span></p></div>"
+                "<p class='key'><span><i class='dot hollow'></i>Attention</span><span><i class='dot'></i>Stats against D1</span><span>Underrated</span></p></div>"
                 f"<section id='shortlist'><ol>{''.join(row(i, p) for i, p in enumerate(players, 1))}</ol></section>")
 
 

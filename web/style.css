@@ -47,6 +47,7 @@ ul, ol { list-style: none; padding: 0; }
 button, input { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--accent-fill); outline-offset: 2px; border-radius: 2px; }
+main :is(a, button):not(.back) { scroll-margin: 4.75rem 0 .5rem; } /* so Tab never stops on something under the bar */
 .title:focus { outline: none; } /* Tab never stops here. The page moves focus to a player's name when he opens, so screen readers start there. */
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* read aloud, not shown */
@@ -68,6 +69,7 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .brand { grid-area: brand; font: 700 1.5rem/1 var(--display); }
 .brand a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--text); text-decoration: none; }
 .links { grid-area: links; justify-self: end; font-size: .9375rem; }
+.top a:focus-visible { outline-offset: -3px; }
 .links a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--text); }
 .intro { grid-area: intro; padding: clamp(1.5rem, 4vw, 3rem) 0 1.5rem; }
 .lede { font-size: 1.1875rem; line-height: 1.45; color: var(--second); max-width: 38em; margin-top: 1rem; text-wrap: pretty; }
@@ -180,7 +182,7 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 }
 
 /* ------------------------------------------------------------ one player */
-#detail { container: player / inline-size; min-width: 0; scroll-margin-top: calc(var(--bar-height) + 1rem); }
+#detail { container: player / inline-size; min-width: 0; scroll-margin-top: 5rem; }
 .back { display: none; }
 .place { font-size: .875rem; font-weight: var(--small); color: var(--second); margin-bottom: .25rem; }
 .meta { color: var(--second); margin-top: .375rem; }
@@ -255,7 +257,8 @@ footer p { max-width: 74ch; }
 @media (max-width: 899px) {
   .searched .split { grid-template-columns: minmax(0, 1fr); }
   .searched #shortlist { position: static; max-height: none; overflow: visible; }
-  .searched .top { grid-template: "brand links" 2.75rem "form form" auto / auto 1fr; top: -2.75rem; padding-bottom: .5rem; } /* only the search box stays on screen */
+  .searched .top { grid-template: "brand links" 2.75rem "form form" auto / auto 1fr; top: -2.5rem; padding-bottom: .5rem; } /* only the search box stays on screen */
+  .searched .top:has(p a:focus-visible, nav a:focus-visible) { top: 0; } /* unless Tab is on the row above it */
   .searched .searchbar input, .searched .primary { height: 2.75rem; min-height: 2.75rem; }
   #detail { display: none; }
   .reading #detail { display: block; }
