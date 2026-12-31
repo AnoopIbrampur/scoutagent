@@ -37,6 +37,12 @@ EXAMPLES = {
     "Mid-major shot blockers": "mid-major big who protects the rim",
     "Guards heating up lately": "mid-major guards heating up lately",
 }
+PHRASES = [  # what the search box can finish as you type. tests/test_live_search.py checks the search understands each one
+    "point guard", "shooting guard", "small forward", "power forward", "combo guard", "center", "guard", "wing", "forward", "stretch four", "big man",
+    "freshman", "sophomore", "junior", "senior", "smaller conference", "mid-major", "power conference",
+    "who can shoot", "who can pass", "who can score", "who can rebound", "who can defend", "who protects the rim", "who shoots 38% from three",
+    "rim protector", "heating up lately", "starter", "off the bench", "at least 6'6", "under 6'4", "over 15 points", "under 3 turnovers", "5+ assists", "8+ rebounds",
+]
 SORTS = {  # menu label -> column
     "Best for this search": None, "Points": "points_pg", "Minutes": "minutes_pg", "Rebounds": "rebounds_pg", "Assists": "assists_pg",
     "3P%": "three_pct", "True shooting": "ts_pct", "Last 5 games": "trend", "ScoutAgent score": "score",
@@ -189,7 +195,8 @@ def header(folder: Path, today: date | None = None) -> dict[str, Any]:
     return {
         "state": "ready", "built": str(board.built), "warnings": warnings, "saved": saved, "days": about["days"], "minutes": MIN_MINUTES,
         "about": f"Games through {day(about['latest_game'])}. {len(board.players):,} players on {about['teams']} teams.",
-        "examples": [{"label": k, "query": v} for k, v in EXAMPLES.items()], "sorts": list(SORTS),
+        "examples": [{"label": k, "query": v} for k, v in EXAMPLES.items()], "phrases": PHRASES,
+        "schools": sorted(board.players["place"].dropna().unique()), "sorts": list(SORTS),
         "how": how_to_read(about),
         "checked": f"Source last checked {day(checked['checked_at'])}." if checked.get("checked_at") else "",
     }

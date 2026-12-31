@@ -5,6 +5,8 @@
 // browsers can copy their history to other devices. The search lives in the history entry instead, which
 // stays in this tab.
 
+import { suggestIn } from "./suggest.js";
+
 const $ = (id) => document.getElementById(id);
 const narrow = matchMedia("(max-width: 899px)");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -443,7 +445,7 @@ async function render({ back = false } = {}) {
   look.toggle("searched", !home); look.toggle("reading", reading);
   document.title = `${home ? "Real D1 players" : s.c ? "Side by side" : reading && narrow.matches ? "Player" : s.v === "search" ? "Search" : NAMES[s.v]} · ScoutAgent`;
   for (const a of document.querySelectorAll(".links a")) { if (a.dataset.view === s.v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-  if ($("q") !== document.activeElement || redraw) $("q").value = s.q;
+  if ($("q") !== document.activeElement || redraw) { $("q").value = s.q; stopSuggesting(); }
   $("q").setCustomValidity("");
   if (list.failed) {
     $("summary").replaceChildren(message("Couldn't load the list", list.failed, el("button", { type: "button", class: "primary", onclick: () => render() }, "Try again")));
@@ -523,6 +525,8 @@ $("search").addEventListener("submit", (e) => {
   go({ ...START, sort, small, recent, q });
 });
 $("q").addEventListener("input", () => $("q").setCustomValidity(""));
+// Schools, but never players' names: a name on screen should be one you typed or asked for.
+const stopSuggesting = suggestIn($("q"), () => info?.examples && { queries: info.examples.map((e) => e.query), phrases: info.phrases, schools: info.schools });
 $("home").addEventListener("click", follow(START));
 for (const a of document.querySelectorAll(".links a")) a.addEventListener("click", follow(() => ({ ...START, ...kept[a.dataset.view], v: a.dataset.view })));
 $("sorting").addEventListener("change", () => go({ sort: $("sort").selectedIndex ? $("sort").value : null, small: $("small").checked, recent: $("recent").checked, p: null, c: null, n: FIRST }, { replace: true }));

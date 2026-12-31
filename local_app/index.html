@@ -27,7 +27,12 @@
     <p class="lede">Everyone who has played this season, searched in plain English. This page and its data stay on this Mac.</p>
   </div>
   <form class="searchbar" id="search" role="search" method="post"><!-- no name on the box, so a search can never end up in an address -->
-    <input type="search" id="q" aria-label="Describe the player you need" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="6'5 wing from a smaller conference who shoots 38% from three">
+    <span class="typing" id="typing">
+      <input type="search" id="q" aria-label="Describe the player you need" autocomplete="off" aria-autocomplete="inline" aria-describedby="offer" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="6'5 wing from a smaller conference who shoots 38% from three">
+      <span class="ghost" aria-hidden="true"><span><i id="typed"></i><span id="rest"></span></span></span>
+      <kbd aria-hidden="true">Tab</kbd>
+      <span class="sr" id="offer" aria-live="polite"></span>
+    </span>
     <button class="primary" type="submit">Search</button>
   </form>
 </header>

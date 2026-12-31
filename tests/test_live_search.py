@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from scout.live import COMPARED
+from scout.live_page import PHRASES
 from scout.live_search import CONFERENCES, POWER, parse, search
 
 DEFAULT = {"position": "SG", "height_in": 76.0, "year": "Junior", "place": "Alder", "conference": "mvc", "conference_strength": 0.7, "team_pct": 60.0,
@@ -128,3 +129,9 @@ def test_every_level_says_what_it_did(t, text, chip) -> None:
 
 def test_low_major_is_the_weaker_half(t) -> None:
     assert found(t, "low-major players") == ["Low"]
+
+
+@pytest.mark.parametrize("phrase", PHRASES)
+def test_it_understands_everything_the_box_suggests(t, phrase) -> None:
+    q = parse(phrase, t)
+    assert q.understood() and not q.unused and not q.name

@@ -32,6 +32,7 @@ PORT = 8622
 FILES = {  # address -> (file, type). Nothing else on disk can be asked for.
     "/": (HERE / "index.html", "text/html"), "/local.css": (HERE / "local.css", "text/css"),
     "/first.js": (HERE / "first.js", "text/javascript"), "/app.js": (HERE / "app.js", "text/javascript"),
+    "/suggest.js": (WEB / "suggest.js", "text/javascript"),
     "/style.css": (WEB / "style.css", "text/css"), "/icon.svg": (WEB / "icon.svg", "image/svg+xml"),
     "/fonts/BigShoulders-Bold.ttf": (WEB / "fonts" / "BigShoulders-Bold.ttf", "font/ttf"),
 }
