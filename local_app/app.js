@@ -233,7 +233,7 @@ function comparison(data) {
 const unsaved = new Map(), sending = new Set(); // player id -> what's typed but not saved yet; ids being saved right now
 let timer = 0, open = null; // the player on screen, with the parts of his page that change when something is saved
 
-function counted(n) { info.saved = n; $("count").textContent = n ? String(n) : ""; }
+function counted(n) { info.saved = n; $("count").textContent = n ? `\u00a0${n}` : ""; }
 function tell(id, ...what) { if (open?.id === id) open.status.replaceChildren(...what.map((x) => (typeof x === "string" ? typeset(x) : x))); }
 
 /** Save what's typed about one player. Always tied to his ID, so opening someone else can't send it to the wrong page. */

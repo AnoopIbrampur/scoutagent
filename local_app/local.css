@@ -5,15 +5,16 @@
 
 /* ------------------------------------------------------------ top of the page */
 .links { display: flex; gap: 1.5rem; }
-.links a { white-space: nowrap; }
-.links a[aria-current] { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .375em; }
-#count:not(:empty) { margin-left: .3em; font-variant-numeric: tabular-nums; }
+.links a { white-space: nowrap; font-weight: var(--small); }
+.links a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .375em; }
+#count { font-variant-numeric: tabular-nums; }
 .source { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font-size: .875rem; font-weight: var(--small); color: var(--second); }
 .source .quiet { font-weight: var(--small); min-height: 2rem; } #said:not(:empty) { margin-left: .75rem; }
 .searched .source { grid-area: 1 / 2; font-size: .8125rem; } .searched #summary:empty ~ .source { grid-area: 1 / 1 / auto / -1; }
-.loading .source { visibility: hidden; }
+.loading :is(.source, .links) { visibility: hidden; } /* their widths depend on what arrives */
 button:disabled { color: var(--second); cursor: default; text-decoration: none; }
 .notice { max-width: 74ch; margin-top: .75rem; padding-left: .75rem; border-left: .1875rem solid var(--warn); font-size: .9375rem; }
+#summary > .notice + * { margin-top: .75rem; }
 .message .primary, .message code { margin-top: 1rem; } .message code { display: block; }
 
 /* ------------------------------------------------------------ choices above the list */
@@ -55,6 +56,7 @@ select { font: inherit; color: var(--text); background: var(--page); -webkit-app
 @container list (min-width: 54rem) {
   .columns, #shortlist .row a { grid-template: "rank who gap under call" / 1.5rem minmax(0, 25fr) minmax(0, 20fr) 4.5rem 4.5rem; column-gap: 1.25rem; }
   #shortlist .row .call { text-align: right; font-size: .875rem; color: var(--text); } #shortlist .columns .call { font-size: .75rem; color: var(--second); } .row .unit { display: none; }
+  .tick { align-items: center; padding-top: 0; } /* here every number sits mid-row */
 }
 @container list (min-width: 66rem) {
   .columns, #shortlist .row a { grid-template: "rank who gap under call one two three" / 1.5rem minmax(0, 25fr) minmax(0, 19fr) 4rem 4rem 4.5rem 4rem 4rem; }
@@ -68,6 +70,7 @@ select { font: inherit; color: var(--text); background: var(--page); -webkit-app
 /* ------------------------------------------------------------ one player */
 .act { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 2.75rem; margin-top: 1rem; font-size: .9375rem; }
 .act .quiet { min-height: 2.75rem; }
+.title { overflow-wrap: anywhere; }
 .small-sample { margin-top: .5rem; font-weight: 600; color: var(--warn); }
 .worth .alone { font-size: .9375rem; color: var(--second); max-width: 34ch; }
 .act + .worth { margin-top: 1.5rem; } .stats + .note { margin-top: .75rem; } .stats + .note + .note { margin-top: .125rem; }
@@ -115,6 +118,22 @@ summary::before { content: ""; width: .4375rem; height: .4375rem; margin-right: 
 @media (max-width: 560px) {
   .links [data-view="search"] { display: none; } /* the name on the left goes to the same place */
   .versus thead th { font-size: 1rem; }
+}
+@media (max-width: 360px) { .top { column-gap: .75rem; } .links { gap: .625rem; font-size: .8125rem; } }
+
+/* Someone who has set larger text in the browser. In a media query, em is that setting, so these leave normal text alone. */
+@media (min-width: 900px) and (max-width: 56em) {
+  .searched { --bar-height: 6.5rem; }
+  .searched .top { grid-template: "brand links" 3rem "form form" 3rem / auto minmax(0, 1fr); row-gap: 0; }
+  .facts div, .controls label { white-space: normal; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .title { font-size: 2.25rem; }
+}
+@media (max-width: 35em) { .links [data-view="search"] { display: none; } }
+@media (max-width: 19em) {
+  .top, .searched .top { position: static; grid-template: "brand" auto "links" auto "intro" auto "form" auto / minmax(0, 1fr); }
+  .links { justify-self: start; flex-wrap: wrap; } .facts div, .controls label, .idea { white-space: normal; }
+  .choose { flex-wrap: wrap; } .menu, select { max-width: 100%; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .title { font-size: 2.25rem; }
+  .tabs { display: flex; flex-wrap: wrap; } .tabs button { padding-inline: .5rem; }
+  .log tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); } .log th:first-child { grid-column: 1 / -1; } /* the game on its own line */
 }
 @media (prefers-reduced-motion: reduce) { .outline:active { transform: none; opacity: .7; } }
 @media (prefers-reduced-transparency: reduce) { #tray { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; } }
