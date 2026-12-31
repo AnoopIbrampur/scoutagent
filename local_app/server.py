@@ -1,6 +1,6 @@
 """The real-player page, served to this computer and nowhere else.
 
-    python -m local_app          # then open http://localhost:8622
+    .venv/bin/python -m local_app          # then open http://localhost:8622
 
 The names it shows can't be published, so it is kept apart from the public site in two ways. It isn't in
 web/, which is the folder the public build copies. And it refuses anything that didn't come from a browser

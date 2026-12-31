@@ -12,7 +12,7 @@ const SECTIONS = [["overview", "Overview"], ["last", "Last 5 games"], ["log", "G
 const LOG_GROUPS = [["Scoring", ["Min", "Pts", "FG", "3P", "FT"]], ["Everything else", ["Reb", "Ast", "Stl", "Blk", "TO"]]];
 const FIRST = 25, MORE = 50, MOST = 3; // rows at first, rows added at a time, players side by side
 const NAMES = { search: "Players", latest: "Latest games", watchlist: "Watchlist" };
-const STOPPED = "The app isn't running. Start it again with: python -m local_app";
+const STOPPED = "The app isn't running. Start it again with: .venv/bin/python -m local_app";
 
 /** Curly apostrophes, as in print. Heights like 6'3" keep their straight marks. */
 const typeset = (text) => text.replace(/(\p{L})'(\p{L})/gu, "$1’$2");
@@ -418,7 +418,7 @@ async function render({ back = false } = {}) {
     return;
   }
   if (mine !== turn) return;
-  if (info.state === "empty") return drawNothing("No players here yet", "This Mac has no data for the season. Build it from a terminal, then reload this page:", el("code", {}, "python -m scripts.refresh_live_board"));
+  if (info.state === "empty") return drawNothing("No players here yet", "This Mac has no data for the season. “Get the latest games” downloads it, which can take a minute.");
   if (info.state === "outdated") {
     return drawNothing("This data needs a rebuild", "The app has changed since it was built. Rebuilding uses the files already on this Mac and takes a few seconds.",
       el("button", { type: "button", class: "primary", onclick: (e) => { e.target.disabled = true; update(true); } }, "Rebuild"));

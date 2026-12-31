@@ -15,7 +15,7 @@
 button:disabled { color: var(--second); cursor: default; text-decoration: none; }
 .notice { max-width: 74ch; margin-top: .75rem; padding-left: .75rem; border-left: .1875rem solid var(--warn); font-size: .9375rem; }
 #summary > .notice + * { margin-top: .75rem; }
-.message .primary, .message code { margin-top: 1rem; } .message code { display: block; }
+.message .primary { margin-top: 1rem; } #about:empty { display: none; }
 
 /* ------------------------------------------------------------ choices above the list */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem 1.5rem; padding-bottom: .75rem; font-size: .875rem; font-weight: var(--small); }
