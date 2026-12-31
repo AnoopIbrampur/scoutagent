@@ -261,9 +261,9 @@ def add_version(out: Path) -> str:
     files = sorted(f for f in out.rglob("*") if f.is_file())
     version = hashlib.sha256(b"".join(f.relative_to(out).as_posix().encode() + f.read_bytes() for f in files)).hexdigest()[:10]
     for page in out.glob("*.html"):
-        page.write_text(re.sub(r'((?:href|src)="(?:style\.css|search\.js|app\.js|data/index\.json))"', rf'\1?v={version}"', page.read_text()))
+        page.write_text(re.sub(r'((?:href|src)="(?:style\.css|search\.js|suggest\.js|app\.js|data/index\.json))"', rf'\1?v={version}"', page.read_text()))
     script = out / "app.js"
-    script.write_text(script.read_text().replace('from "./search.js"', f'from "./search.js?v={version}"'))
+    script.write_text(re.sub(r'from "\./(search|suggest)\.js"', rf'from "./\1.js?v={version}"', script.read_text()))
     return version
 
 

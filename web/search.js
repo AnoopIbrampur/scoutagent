@@ -129,7 +129,7 @@ export function unpack(index) {
   return index.players.map((row) => Object.fromEntries(index.columns.map((c, i) => [c, row[i]])));
 }
 
-// ------------------------------------------------------------------ finishing what's being typed
+// ------------------------------------------------------------------ what the box suggests
 // Only things the search understands. tests/web/parity.test.mjs checks each one against the parser.
 export const PHRASES = [
   "point guard", "shooting guard", "shooting wing", "small forward", "small-school", "small school", "power forward", "combo guard", "center", "guard", "wing", "forward",
@@ -137,20 +137,3 @@ export const PHRASES = [
   "who can shoot", "who can pass", "who can score", "who can rebound", "who plays defense", "who protects the rim", "who takes care of the ball", "takes care of the ball",
   "under 6'4\"", "at least 6'6\"", "over 6'8\"", "most D1-ready", "division 2", "division 3",
 ];
-
-/** The rest of what someone seems to be typing, or "" when nothing fits. */
-export function finish(typed, queries, schools) {
-  const low = typed.toLowerCase(), rest = (whole, part) => (whole.length > part.length && whole.toLowerCase().startsWith(part) ? whole.slice(part.length) : "");
-  if (low.trim().length < 2) return "";
-  for (const q of queries) if (rest(q, low)) return rest(q, low);
-  for (const { index } of typed.matchAll(/\S+/g)) { // the longest ending first: "who can sh" before "sh"
-    const part = low.slice(index);
-    if (part.length < 2) break;
-    const phrase = PHRASES.find((x) => rest(x, part));
-    if (phrase) return rest(phrase, part);
-    // Ordinary words can start a school's name too, so it takes a capital letter or a longer start.
-    const school = part.length >= (/^\p{Lu}/u.test(typed.slice(index)) ? 3 : 5) && schools.find((x) => rest(x, part));
-    if (school) return rest(school, part);
-  }
-  return "";
-}

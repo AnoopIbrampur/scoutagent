@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { chips, compileRules, finish, parseQuery, PHRASES, search, unpack } from "../../web/search.js";
+import { chips, compileRules, parseQuery, PHRASES, search, unpack } from "../../web/search.js";
+import { finish } from "../../web/suggest.js";
 
 const site = process.env.SITE_DIR ?? "build/site";
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -52,9 +53,9 @@ test("the search understands everything it suggests", () => {
 });
 
 test("suggestions finish what's being typed", () => {
-  const queries = ["Best shooting wings from small schools"], schools = rules.schools;
+  const queries = ["Best shooting wings from small schools"], schools = rules.schools, words = { queries, phrases: PHRASES, schools };
   for (const [typed, rest] of [["best sh", "ooting wings from small schools"], ["D2 point g", "uard"], ["NAIA wing who can sh", "oot"], ["guard under", " 6'4\""],
-    ["D2 guard", ""], ["", ""], ["x", ""], ["zzzz", ""], [schools[0], ""]]) assert.equal(finish(typed, queries, schools), rest, typed);
+    ["D2 guard", ""], ["", ""], ["x", ""], ["zzzz", ""], [schools[0], ""]]) assert.equal(finish(typed, words), rest, typed);
   const school = schools.find((s) => s.startsWith("Verona"));
-  assert.equal("guard at Vero" + finish("guard at Vero", queries, schools), `guard at ${school}`);
+  assert.equal("guard at Vero" + finish("guard at Vero", words), `guard at ${school}`);
 });
