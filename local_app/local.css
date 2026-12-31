@@ -76,7 +76,12 @@ textarea::placeholder { color: var(--second); opacity: 1; }
 textarea + .note { margin-top: .5rem; min-height: 1.25rem; }
 th .side { display: block; font-weight: var(--small); }
 .log th:first-child { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.log td:nth-child(n) { white-space: nowrap; }
+.log td:nth-child(n), .shots td { white-space: nowrap; }
+.section { container: section / inline-size; } @container section (max-width: 15rem) { .shots :is(th, td):nth-child(n) { white-space: normal; padding-left: .25rem; font-size: .75rem; } .shots :is(th, td):first-child { padding-left: 0; } } /* much larger text */
+@container section (max-width: 12.5rem) { .shots tr:has(:nth-child(5)) > :nth-child(2) { display: none; } } /* and there, his share of shots is in the report */
+.shots + .note + .note { margin-top: .5rem; }
+.say, .says { max-width: 64ch; font-size: .9375rem; line-height: 1.55; } .say + .say { margin-top: .5rem; }
+.says { margin: 0; padding-left: 1.125rem; list-style: disc; } .says li + li { margin-top: .25rem; } .section > :is(.say, .says) + .note { margin-top: 1.5rem; }
 
 /* side by side */
 .versus { table-layout: fixed; margin-top: 1.25rem; }

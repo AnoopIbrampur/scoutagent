@@ -24,7 +24,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
-from scout import live, live_page, watchlist
+from scout import live, live_page, live_report, watchlist
 from scout.config import PROJECT_ROOT
 
 HERE, WEB = PROJECT_ROOT / "local_app", PROJECT_ROOT / "web"
@@ -124,7 +124,7 @@ def create_app(today: Callable[[], date] = date.today) -> FastAPI:
 
     @app.get("/api/player/{player_id}")
     def player(player_id: str) -> dict[str, Any]:
-        return live_page.player_page(board(), live.LIVE_DIR, player_id)
+        return live_report.player_page(board(), live.LIVE_DIR, player_id)
 
     @app.get("/api/compare")
     def compare(ids: str) -> dict[str, Any]:

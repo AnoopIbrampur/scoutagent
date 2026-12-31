@@ -12,7 +12,7 @@ import { suggestIn } from "./suggest.js";
 const $ = (id) => document.getElementById(id);
 const narrow = matchMedia("(max-width: 899px)");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const SECTIONS = [["overview", "Overview"], ["last", "Last 5 games"], ["log", "Game log"]];
+const SECTIONS = [["overview", "Overview"], ["shots", "Shots"], ["last", "Last 5"], ["log", "Games"], ["report", "Report"]];
 const LOG_GROUPS = [["Scoring", ["Min", "Pts", "FG", "3P", "FT"]], ["Everything else", ["Reb", "Ast", "Stl", "Blk", "TO"]]];
 const FIRST = 25, MORE = 50, MOST = 3; // rows at first, rows added at a time, players side by side
 const NAMES = { search: "Players", latest: "Latest games", watchlist: "Watchlist" };
@@ -348,7 +348,13 @@ function log(p) {
   draw();
   return [el("div", { class: "picks", role: "group", "aria-label": "Columns to show" }, picks), box, note(`${p.log.length} ${p.log.length === 1 ? "game" : "games"} with minutes, newest first.`)];
 }
-const VIEWS = { overview, last, log };
+const grid = ({ title, columns, rows }) => [heading(title), el("div", { class: "table shots" }, el("table", {},
+  el("thead", {}, el("tr", {}, columns.map((c) => el("th", { scope: "col" }, c)))),
+  el("tbody", {}, rows.map(([name, ...cells]) => el("tr", {}, el("th", { scope: "row" }, name), cells.map((c) => el("td", {}, c)))))))];
+const shots = ({ shots: s }) => (s.none ? [note(s.none)] : [grid(s.from), grid(s.passed), note(s.note), note(s.limits)]);
+const report = ({ report: r }) => (r.none ? [note(r.none)] : [r.sections.map(([title, parts]) => [heading(title),
+  parts.map((x) => (typeof x === "string" ? el("p", { class: "say" }, x) : el("ul", { class: "says" }, x.map((point) => el("li", {}, point)))))]), note(r.note)]);
+const VIEWS = { overview, shots, last, log, report };
 
 let worth = null; // the big picture, kept so it can slide from one player to the next
 function drawWorth(p) {
