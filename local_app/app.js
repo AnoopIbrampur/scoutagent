@@ -5,6 +5,7 @@
 // browsers can copy their history to other devices. The search lives in the history entry instead, which
 // stays in this tab.
 
+import { filterRow } from "./filters.js";
 import { steady } from "./steady.js";
 import { suggestIn } from "./suggest.js";
 
@@ -53,13 +54,13 @@ async function ask(path, params = {}, { method = "GET", body } = {}) {
 }
 
 // ------------------------------------------------------------------ where we are
-const START = { v: "search", q: "", p: null, c: null, s: "overview", sort: null, small: false, recent: false, days: 1, all: false, n: FIRST };
+const START = { v: "search", q: "", f: null, p: null, c: null, s: "overview", sort: null, small: false, recent: false, days: 1, all: false, n: FIRST };
 const kept = {}; // each list's own choices, so leaving it and coming back finds them as they were
 function read() {
   const u = new URLSearchParams(location.search), h = history.state ?? {};
   const one = (key, allowed, other) => (allowed.includes(u.get(key)) ? u.get(key) : other);
   return {
-    v: one("v", Object.keys(NAMES), "search"), q: h.q ?? "", n: h.n ?? FIRST, p: u.get("p"), c: u.get("c"),
+    v: one("v", Object.keys(NAMES), "search"), q: h.q ?? "", f: h.f ?? null, n: h.n ?? FIRST, p: u.get("p"), c: u.get("c"),
     s: one("s", SECTIONS.map(([key]) => key), "overview"), sort: one("sort", info?.sorts?.slice(1) ?? [], null),
     small: u.has("small"), recent: u.has("recent"), days: Number(one("days", ["3", "7"], "1")), all: u.has("all"),
   };
@@ -79,7 +80,7 @@ function go(change, { replace = false } = {}) {
   const next = { ...read(), ...change };
   if (!replace) remember();
   $("said").textContent = "";
-  const entry = { q: next.q, n: next.n, fromList: replace ? history.state?.fromList : !(read().p || read().c) };
+  const entry = { q: next.q, f: next.f, n: next.n, fromList: replace ? history.state?.fromList : !(read().p || read().c) };
   history[replace ? "replaceState" : "pushState"](entry, "", urlFor(next));
   return render();
 }
@@ -130,14 +131,15 @@ function tabs(label, options, current, onpick) {
 }
 
 // ------------------------------------------------------------------ the list
+let drawFilters = null; // the row of filters, once the server has said what they are
 let info = null; // what the page needs before anything is asked: dates, examples, sorts
 let list = null, listKey = null; // what's in the list now, and what was asked to get it
 
-const keyFor = (s) => JSON.stringify([s.v, info.built, ...(s.v === "search" ? [s.q, s.sort, s.small, s.recent] : s.v === "latest" ? [s.days, s.all] : [])]);
+const keyFor = (s) => JSON.stringify([s.v, info.built, ...(s.v === "search" ? [s.q, s.f, s.sort, s.small, s.recent] : s.v === "latest" ? [s.days, s.all] : [])]);
 function askList(s, first = 0, limit = s.n) {
   if (s.v === "watchlist") return ask("watchlist");
   if (s.v === "latest") return ask("latest", { days: s.days, everywhere: s.all, first, limit });
-  return ask("search", { q: s.q, sort: s.sort ?? info.sorts[0], small: s.small, recent: s.recent, first, limit });
+  return ask("search", { q: s.q, ...(s.f && { f: JSON.stringify(s.f) }), sort: s.sort ?? info.sorts[0], small: s.small, recent: s.recent, first, limit });
 }
 
 function drawSummary(s) {
@@ -400,6 +402,10 @@ function drawStart() {
   counted(info.saved);
   $("recent-label").textContent = `Played in the last ${info.days} days`;
   if (!$("sort").options.length) $("sort").append(...info.sorts.map((name) => el("option", {}, name)));
+  drawFilters ??= filterRow($("filters"), info.filters, (key, value) => {
+    const f = read().f ?? {};
+    go({ f: { ...f, [key]: key === "stats" ? { ...f.stats, ...value } : value }, p: null, c: null, n: FIRST });
+  }, () => go({ ...START }));
   $("ideas").replaceChildren(...info.examples.map(({ label, query }) => el("a", { class: "idea", href: "./", onclick: follow({ ...START, q: query }) }, label)));
   $("how").replaceChildren(...info.how.flatMap(([what, why]) => [el("dt", {}, what), el("dd", {}, why)]));
   $("notices").replaceChildren(...info.warnings.map((text) => el("p", { class: "notice" }, text)));
@@ -408,7 +414,7 @@ function drawStart() {
 /** Nothing can be shown: the app has stopped, no data has been built here, or the data is from older code. */
 function drawNothing(title, text, ...more) {
   document.body.classList.remove("loading", "reading");
-  $("split").hidden = $("tools").hidden = true; $("tray").hidden = true;
+  $("split").hidden = $("tools").hidden = $("filters").hidden = true; $("tray").hidden = true;
   $("ideas").replaceChildren(); $("head").replaceChildren();
   $("summary").replaceChildren(message(title, text, more));
 }
@@ -428,8 +434,8 @@ async function render({ back = false } = {}) {
       el("button", { type: "button", class: "primary", onclick: (e) => { e.target.disabled = true; update(true); } }, "Rebuild"));
   }
 
-  const s = read(), home = s.v === "search" && !s.q && !s.p && !s.c, wanted = keyFor(s);
-  if (s.v === "search") Object.assign(kept, { search: { q: s.q, sort: s.sort, small: s.small, recent: s.recent, n: s.n } });
+  const s = read(), home = s.v === "search" && !s.q && !s.f && !s.p && !s.c, wanted = keyFor(s);
+  if (s.v === "search") Object.assign(kept, { search: { q: s.q, f: s.f, sort: s.sort, small: s.small, recent: s.recent, n: s.n } });
   if (s.v === "latest") kept.latest = { days: s.days, all: s.all, n: s.n };
   const softly = (promise) => promise.catch((e) => ({ failed: e.message })); // a problem with one half shouldn't take the other with it
   const gotList = wanted === listKey ? list : softly(askList(s));
@@ -459,6 +465,8 @@ async function render({ back = false } = {}) {
     if (redraw) drawList(s);
   }
   $("split").hidden = !list.rows?.length && !page;
+  $("filters").hidden = s.v !== "search" || !list.filters;
+  if (list.filters) drawFilters(list.filters, Boolean(s.q || s.f));
   $("tools").hidden = !list.rows?.length && s.v !== "latest";
   markOpen(id);
   drawTray(s);
@@ -532,7 +540,7 @@ $("search").addEventListener("submit", (e) => {
 $("q").addEventListener("input", () => {
   $("q").setCustomValidity("");
   const s = read();
-  if (!$("q").value && s.q && s.v === "search") { emptied = true; go({ q: "", p: null, c: null, n: FIRST }); } // emptying the box brings the first list back
+  if (!$("q").value && s.q && s.v === "search") { emptied = true; go({ q: "", f: null, p: null, c: null, n: FIRST }); } // emptying the box brings the first list back
 });
 // Schools, but never players' names: a name on screen should be one you typed or asked for.
 const stopSuggesting = suggestIn($("q"), () => info?.examples && { queries: info.examples.map((e) => e.query), phrases: info.phrases, schools: info.schools });

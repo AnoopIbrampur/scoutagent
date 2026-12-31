@@ -17,10 +17,11 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from pydantic import ValidationError
 
 from scout import live, watchlist
 from scout.config import SCORING_CONFIG
-from scout.live_search import headline, CONFERENCES, POWER, parse, search
+from scout.live_search import CONFERENCES, POWER, Picked, headline, in_use, in_words, parse, pick, search
 from scout.query_parser import inches_to_str
 from scout.sportsdataverse import MIN_MINUTES
 
@@ -37,6 +38,26 @@ EXAMPLES = {
     "Mid-major shot blockers": "mid-major big who protects the rim",
     "Guards heating up lately": "mid-major guards heating up lately",
 }
+_HEIGHTS = [["", "Any"]] + [[h, inches_to_str(h)] for h in range(60, 91)]
+FILTERS = [  # the row of filters. web/filters.js draws them, and scout/live_search.py's Picked reads them back
+    {"label": "Position", "parts": [{"kind": "many", "key": "positions", "options": [
+        ["PG", "Point guard", "PG"], ["SG", "Shooting guard", "SG"], ["SF", "Small forward", "SF"], ["PF", "Power forward", "PF"], ["C", "Center", "C"]]}]},
+    {"label": "Height", "parts": [{"kind": "menu", "key": "height_min", "label": "At least", "short": "# or taller", "options": _HEIGHTS},
+                                  {"kind": "menu", "key": "height_max", "label": "At most", "short": "# or shorter", "options": _HEIGHTS}]},
+    {"label": "Class", "parts": [{"kind": "many", "key": "years", "options": [[y, y] for y in ("Freshman", "Sophomore", "Junior", "Senior")]}]},
+    {"label": "Team", "parts": [{"kind": "menu", "key": "where", "label": "Conference", "options": [
+        ["", "Any"], ["smaller", "Smaller conferences"], ["low", "Weakest half"], ["power", "Power conferences"], *sorted(([c, name] for c, (name, _) in CONFERENCES.items()), key=lambda x: x[1].lower())]},
+        {"kind": "one", "key": "team", "label": "How good the team is", "options": [["stronger", "Stronger teams"], ["weaker", "Weaker teams"]]}]},
+    {"label": "Good at", "parts": [{"kind": "many", "key": "skills", "options": [
+        ["passing", "Passing"], ["shooting", "Shooting"], ["scoring", "Scoring"], ["rebounding", "Rebounding"], ["defense", "Defense"],
+        ["rim_protection", "Protecting the rim"], ["efficiency", "Scoring efficiently"], ["ball_security", "Taking care of the ball"]]}]},
+    {"label": "Stats", "parts": [{"kind": "numbers", "key": "stats", "options": [
+        ["points_pg", "Points at least", "#+ points"], ["rebounds_pg", "Rebounds at least", "#+ rebounds"], ["assists_pg", "Assists at least", "#+ assists"],
+        ["steals_pg", "Steals at least", "#+ steals"], ["blocks_pg", "Blocks at least", "#+ blocks"], ["turnovers_pg", "Turnovers at most", "# turnovers at most"],
+        ["minutes_pg", "Minutes at least", "#+ minutes"], ["three_pct", "3P% at least", "#%+ from three"], ["fg_pct", "FG% at least", "#%+ shooting"], ["ft_pct", "FT% at least", "#%+ free throws"]]}]},
+    {"label": "Role", "parts": [{"kind": "one", "key": "role", "options": [["starter", "Starter"], ["bench", "Off the bench"]]},
+                                {"kind": "one", "key": "lately", "label": "Lately", "options": [["yes", "Heating up lately", "heating up"]]}]},
+]
 PHRASES = [  # what the search box can finish as you type. tests/test_live_search.py checks the search understands each one
     "point guard", "shooting guard", "small forward", "power forward", "combo guard", "center", "guard", "wing", "forward", "stretch four", "big man",
     "freshman", "sophomore", "junior", "senior", "smaller conference", "mid-major", "power conference",
@@ -195,7 +216,7 @@ def header(folder: Path, today: date | None = None) -> dict[str, Any]:
     return {
         "state": "ready", "built": str(board.built), "warnings": warnings, "saved": saved, "days": about["days"], "minutes": MIN_MINUTES,
         "about": f"Games through {day(about['latest_game'])}. {len(board.players):,} players on {about['teams']} teams.",
-        "examples": [{"label": k, "query": v} for k, v in EXAMPLES.items()], "phrases": PHRASES,
+        "examples": [{"label": k, "query": v} for k, v in EXAMPLES.items()], "phrases": PHRASES, "filters": FILTERS,
         "schools": sorted(board.players["place"].dropna().unique()), "sorts": list(SORTS),
         "how": how_to_read(about),
         "checked": f"Source last checked {day(checked['checked_at'])}." if checked.get("checked_at") else "",
@@ -263,16 +284,22 @@ def ranked(rows: pd.DataFrame, column: str) -> pd.DataFrame:
 
 
 def search_page(board: Board, text: str = "", sort: str = "Best for this search", small: bool = False, recent: bool = False,
-                first: int = 0, limit: int = 50) -> dict[str, Any]:
+                first: int = 0, limit: int = 50, filters: str = "") -> dict[str, Any]:
     """Read the search, and return the players it found with what it used and what it couldn't."""
     text = text.strip()
     q = parse(text or START, board.players)
-    out: dict[str, Any] = {"facts": q.chips() if text else [], "unused": q.unused if text else [], "rows": [], "total": 0, "warning": None,
-                           "title": headline(q) if text else "Top scorers outside the power conferences"}
+    if filters:
+        try:
+            q = pick(q, Picked.model_validate_json(filters))
+        except ValidationError:
+            raise Problem("That filter doesn't exist.") from None
+    asked = bool(text or filters)
+    out: dict[str, Any] = {"facts": in_words(q) if asked else [], "filters": in_use(q), "unused": q.unused if text else [], "rows": [], "total": 0, "warning": None,
+                           "title": headline(q) if asked else "Top scorers outside the power conferences"}
     if q.lower_divisions:
         out["warning"] = (f"This data only covers D1, so nobody from {' or '.join(q.lower_divisions)} is here. "
                           "These are D1 players who match the rest.")
-    if text and not q.understood():
+    if text and not filters and not q.understood():
         return out | {"title": None, "empty": ["That search didn't match anything here",
                                 "Try a position, a height, a class, a school or conference, a number like “12+ points” or “38% from three”, or a player's name."]}
     rows, hidden = search(board.players, q, small=small)
@@ -282,13 +309,13 @@ def search_page(board: Board, text: str = "", sort: str = "Best for this search"
     if SORTS[sort]:
         column, ranking = SORTS[sort], sort if sort in ("3P%", "ScoutAgent score") else sort.lower()
         rows = ranked(rows, column)
-        if not text and column != "points_pg":
+        if not asked and column != "points_pg":
             out["title"] = "Players outside the power conferences"
     if hidden:
         out["under"] = hidden
         out["hidden"] = f"{hidden:,} more {'has' if hidden == 1 else 'have'} under {MIN_MINUTES} minutes."
     if rows.empty:
-        return out | {"empty": ["Nobody matches", "Loosen one part of the search" + (", or include small samples." if hidden else ".")]}
+        return out | {"empty": ["Nobody matches", "Loosen a filter" + (", or include small samples." if hidden else ".")]}
     scale = scale_for(rows[["earlier_points", "last_points"]].max(), AVERAGE_SCALE)
     return out | {"total": len(rows), "said": f"{plural(len(rows), 'player')}, ranked by {ranking}", **headings(column), "scale": scale, "rows": average_rows(rows.iloc[first:first + limit], column, first, scale)}
 

@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Annotated, Any, Literal
 
 import pandas as pd
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from scout.live import COMPARED, TRIES
 from scout.query_parser import (_CENTER_RE, _DIVISION_RE, _EMPHASIS_PATTERNS, _HEIGHT_RE, _POSITION_PATTERNS, _keyword_heights,
@@ -206,7 +208,75 @@ def headline(q: Query) -> str:
              f"on {q.team} teams" if q.team else "", f"who can {_and([CAN[s] for s in skills])}" if skills else "",
              f"with {_and(counts)}" if counts else "", f"shooting {_and(shares)}" if shares else "", "heating up lately" if q.lately else ""]
     text = " ".join(p for p in parts if p)
+    if text == "players":
+        return "All players"
     return text[0].upper() + text[1:]
+
+
+# ---------------------------------------------------------------------- the filters
+AT_MOST = {"turnovers_pg"}  # the box for this one is a most, the others are a least
+Boxes = Literal["points_pg", "rebounds_pg", "assists_pg", "steals_pg", "blocks_pg", "turnovers_pg", "minutes_pg", "three_pct", "ft_pct", "fg_pct"]
+Inches = Annotated[int, Field(ge=60, le=90)]
+
+
+class Picked(BaseModel):
+    """Filters someone clicked. Only the ones that were sent count, and each replaces what the words said."""
+    model_config = ConfigDict(extra="forbid")
+    positions: list[Literal["PG", "SG", "SF", "PF", "C"]] = []
+    years: list[Literal["Freshman", "Sophomore", "Junior", "Senior"]] = []
+    skills: list[Literal["passing", "shooting", "scoring", "rebounding", "defense", "rim_protection", "efficiency", "ball_security"]] = []
+    height_min: Inches | None = None
+    height_max: Inches | None = None
+    where: str = ""  # smaller, low, power or a conference
+    team: Literal["weaker", "stronger"] | None = None
+    role: Literal["starter", "bench"] | None = None
+    lately: Literal["yes"] | None = None
+    stats: dict[Boxes, Annotated[float, Field(ge=0, le=100)] | None] = {}
+
+    @field_validator("where")
+    @classmethod
+    def _known(cls, v: str) -> str:
+        if v and v not in CONFERENCES and v not in ("smaller", "low", "power"):
+            raise ValueError("unknown conference")
+        return v
+
+
+def _boxed(limit: tuple[str, str, float]) -> bool:
+    """Does a filter box show this limit? "Under 10 points" has none, so it stays in words."""
+    return limit[1][0] == ("<" if limit[0] in AT_MOST else ">")
+
+
+def pick(q: Query, picked: Picked) -> Query:
+    """The search with the clicked filters in place of what the words said."""
+    sent = {k: getattr(picked, k) for k in picked.model_fields_set}
+    if "where" in sent:
+        where = sent.pop("where")
+        q = replace(q, level=where if where in ("smaller", "low", "power") else None, conferences=[where] if where in CONFERENCES else [])
+    if "stats" in sent:
+        stats = sent.pop("stats")
+        kept = [x for x in q.limits if x[0] not in stats or not _boxed(x)]
+        q = replace(q, limits=kept + [(c, "<=" if c in AT_MOST else ">=", v) for c, v in stats.items() if v is not None])
+    if "lately" in sent:
+        sent["lately"] = bool(sent["lately"])
+    return replace(q, **sent)
+
+
+def in_use(q: Query) -> dict[str, Any]:
+    """What each filter is set to, for the page."""
+    wheres = [w for w in (q.level, *q.conferences) if w]
+    names = [CONFERENCES[w][0] if w in CONFERENCES else {"smaller": "Smaller conferences", "low": "Weakest half", "power": "Power conferences"}[w] for w in wheres]
+    return {"positions": q.positions, "years": q.years, "skills": q.skills, "height_min": q.height_min, "height_max": q.height_max,
+            "where": "" if not wheres else wheres[0] if len(wheres) == 1 else "several", "where_text": _and(names) if names else "",
+            "team": q.team, "role": q.role, "lately": "yes" if q.lately else None,
+            # stats are compared at one decimal, so "over 10" is exactly 10.1 or more
+            "stats": {c: round(v + {">": 0.1, "<": -0.1}.get(op, 0), 1) for c, op, v in q.limits if _boxed((c, op, v))}}
+
+
+def in_words(q: Query) -> list[str]:
+    """What the search is using that no filter shows."""
+    rest = replace(q, positions=[], height_min=None, height_max=None, years=[], conferences=[], level=None, team=None, role=None, skills=[],
+                   limits=[x for x in q.limits if not _boxed(x)]).chips()
+    return list(dict.fromkeys(rest + [f"At least {TRIES[c][1]} {PERCENTS[c][1]} a game" for c in q.tries()]))
 
 
 def _op(m: re.Match, column: str) -> str:

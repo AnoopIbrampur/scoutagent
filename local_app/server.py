@@ -32,7 +32,7 @@ PORT = 8622
 FILES = {  # address -> (file, type). Nothing else on disk can be asked for.
     "/": (HERE / "index.html", "text/html"), "/local.css": (HERE / "local.css", "text/css"),
     "/first.js": (HERE / "first.js", "text/javascript"), "/app.js": (HERE / "app.js", "text/javascript"),
-    "/suggest.js": (WEB / "suggest.js", "text/javascript"), "/steady.js": (WEB / "steady.js", "text/javascript"),
+    "/suggest.js": (WEB / "suggest.js", "text/javascript"), "/filters.js": (WEB / "filters.js", "text/javascript"), "/steady.js": (WEB / "steady.js", "text/javascript"),
     "/style.css": (WEB / "style.css", "text/css"), "/icon.svg": (WEB / "icon.svg", "image/svg+xml"),
     "/fonts/BigShoulders-Bold.ttf": (WEB / "fonts" / "BigShoulders-Bold.ttf", "font/ttf"),
 }
@@ -109,10 +109,10 @@ def create_app(today: Callable[[], date] = date.today) -> FastAPI:
         return live_page.header(live.LIVE_DIR, today())
 
     @app.get("/api/search")
-    def search(q: str = "", sort: str = "Best for this search", small: bool = False, recent: bool = False, first: int = 0, limit: int = 25) -> dict[str, Any]:
+    def search(q: str = "", f: str = "", sort: str = "Best for this search", small: bool = False, recent: bool = False, first: int = 0, limit: int = 25) -> dict[str, Any]:
         if sort not in live_page.SORTS:
             raise live_page.Problem("There's no way to sort by that.")
-        return live_page.search_page(board(), q[:500], sort, small, recent, max(first, 0), min(max(limit, 1), 6000))
+        return live_page.search_page(board(), q[:500], sort, small, recent, max(first, 0), min(max(limit, 1), 6000), filters=f[:2000])
 
     @app.get("/api/latest")
     def latest(days: int = 1, everywhere: bool = False, first: int = 0, limit: int = 25) -> dict[str, Any]:

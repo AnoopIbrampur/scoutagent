@@ -71,7 +71,7 @@ def test_searching_sorting_and_small_samples(site, players) -> None:
     app = site()
     page = get(app, "search", q="centers", sort="Rebounds", limit=500)
     centers = players[(players["position"] == "C") & (players["sample"] == "full")]
-    assert {r["id"] for r in page["rows"]} == set(centers["player_id"]) and page["facts"] == ["Position: C"]
+    assert {r["id"] for r in page["rows"]} == set(centers["player_id"]) and page["facts"] == [] and page["filters"]["positions"] == ["C"]
     boards = [float(r["main"]) for r in page["rows"]]
     assert boards == sorted(boards, reverse=True) and page["main"] == "Rebounds" and "ranked by rebounds" in page["said"]
 
@@ -82,6 +82,20 @@ def test_searching_sorting_and_small_samples(site, players) -> None:
     recent = get(app, "search", q="guards and forwards", recent=True, limit=500)["rows"]
     old = players[players["last_game"] < "2026-12-30"]
     assert len(old) and recent and not {r["id"] for r in recent} & set(old["player_id"])
+
+
+def test_every_filter_works_and_an_unknown_one_is_refused(site, players) -> None:
+    app = site()
+    for group in get(app, "start")["filters"]:
+        for part in group["parts"]:
+            for value, *_ in part["options"]:
+                sent = {part["key"]: [value] if part["kind"] == "many" else {value: 5} if part["kind"] == "numbers" else value or ("" if part["key"] == "where" else None)}
+                page = get(app, "search", f=json.dumps(sent))
+                assert page["title"] and (page["rows"] or page["empty"])
+    page = get(app, "search", q="guards", f=json.dumps({"positions": ["C"]}), limit=500)
+    assert {r["id"] for r in page["rows"]} == set(players[(players["position"] == "C") & (players["sample"] == "full")]["player_id"]) and page["title"] == "Centers"
+    for bad in ('{"positions": ["X"]}', '{"where": "nowhere"}', '{"name": "x"}', "not json", '{"stats": {"points_pg": "NaN"}}'):
+        assert app.get("/api/search", params={"f": bad}).status_code == 409
 
 
 def test_every_menu_choice_ranks_by_what_it_says(site, players) -> None:

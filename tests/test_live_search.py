@@ -7,7 +7,7 @@ import pytest
 
 from scout.live import COMPARED
 from scout.live_page import PHRASES
-from scout.live_search import CONFERENCES, headline, POWER, parse, search
+from scout.live_search import CONFERENCES, POWER, Picked, headline, in_use, in_words, parse, pick, search
 
 DEFAULT = {"position": "SG", "height_in": 76.0, "year": "Junior", "place": "Alder", "conference": "mvc", "conference_strength": 0.7, "team_pct": 60.0,
            "games": 12, "starts": 12, "minutes": 360.0, "minutes_pg": 30.0, "points_pg": 12.0, "rebounds_pg": 4.0, "assists_pg": 2.0,
@@ -152,3 +152,24 @@ def test_the_heading_says_what_was_asked(t, text, title) -> None:
 def test_every_suggestion_makes_a_heading(t, phrase) -> None:
     title = headline(parse(phrase, t))
     assert title[0].isupper() and "  " not in title and title != "Players"
+
+
+def test_the_filters_show_what_the_words_said(t) -> None:
+    now = in_use(parse("freshman guards over 10 points with under 3 turnovers", t))
+    assert now["positions"] == ["PG", "SG"] and now["years"] == ["Freshman"] and now["stats"] == {"points_pg": 10.1, "turnovers_pg": 2.9}
+    assert len(in_words(parse("freshman guards under 10 points", t))) == 1  # no box for a most, so it's said in words
+
+
+def test_a_clicked_filter_replaces_only_its_own_part(t) -> None:
+    q = pick(parse("freshman guards in the SEC with 5+ assists", t), Picked(years=["Senior"], stats={"points_pg": 12}))
+    assert q.years == ["Senior"] and q.positions == ["PG", "SG"] and q.conferences == ["sec"]
+    assert q.limits == [("assists_pg", ">=", 5), ("points_pg", ">=", 12)]
+    assert not pick(q, Picked(stats={"points_pg": None, "assists_pg": None})).limits and not pick(q, Picked(where="")).conferences
+
+
+@pytest.mark.parametrize("text", ["freshman wing who can shoot", "guards over 10 points with under 3 turnovers", "point guards with 5+ assists", "bench sophomores heating up lately", "6'5 wing, 38% from three"])
+def test_filters_filled_in_from_words_find_the_same_players(t, text) -> None:
+    """Sending back what the filters show changes nothing, so a click only ever changes the thing clicked."""
+    q = parse(text, t)
+    now = {k: v for k, v in in_use(q).items() if k != "where_text"}
+    assert list(search(t, pick(q, Picked(**now)))[0]["player_id"]) == list(search(t, q)[0]["player_id"])
