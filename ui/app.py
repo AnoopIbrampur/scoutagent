@@ -1,5 +1,7 @@
 """ScoutAgent Streamlit UI. Talks to the FastAPI service over HTTP.
 
+The made-up demo, or your own Synergy exports. This season's real D1 players are a separate page: python -m local_app
+
 Run:  streamlit run ui/app.py      (one process; builds the synthetic dataset if missing)
       SCOUT_MODE=api streamlit run ui/app.py   (talk to a separately running FastAPI service)
 
@@ -29,7 +31,6 @@ import streamlit as st  # noqa: E402
 
 from scout.config import API_URL  # noqa: E402
 from scout.synergy import PERCENT_KEYS, RANK_KEYS, SYNERGY_COLUMNS  # noqa: E402
-from ui import live_board  # noqa: E402
 from ui.parts import chips, percentile_chart  # noqa: E402
 
 # Short pill label -> full query. Each one shows a different thing the search understands,
@@ -163,8 +164,7 @@ def synergy_frame(rows: list[dict[str, Any]], first_col: str = "STAT") -> pd.Dat
 
 
 # --------------------------------------------------------------------------- state
-st.session_state.query = st.session_state.get("query") or ""  # set on every run, so the search is still there after
-st.session_state.include_gated = st.session_state.get("include_gated") or False  # a look at the real players
+st.session_state.setdefault("query", "")
 st.session_state.setdefault("example_labels", FIRST_EXAMPLES)
 st.session_state.setdefault("placeholder", "D2 point guard under 6'3\" who can really pass")
 st.session_state.setdefault("search", None)
@@ -203,18 +203,6 @@ def pick_example() -> None:
         st.session_state.example = None  # behave like a button, not a toggle
         run_search()
 
-
-# --------------------------------------------------------------------------- real players (this Mac only)
-# Real players come first when a board has been built here. Everyone else, and any app that other
-# devices can open, gets the made-up demo below.
-if live_board.has_board():
-    if not live_board.private():
-        st.info("Real players are hidden because other devices on your network can open this app. To see them, start the "
-                "app with: `streamlit run ui/app.py --server.address localhost`")
-    elif st.segmented_control("View", ["Real players", "Made-up demo"], default="Real players", key="view",
-                              label_visibility="collapsed", on_change=live_board.turn_page) != "Made-up demo":
-        live_board.show()
-        st.stop()
 
 # --------------------------------------------------------------------------- hero
 st.markdown(
@@ -286,7 +274,7 @@ with left:
     } for r in res["results"]])
     event = st.dataframe(
         table, hide_index=True, width="stretch", height=min(38 + 35 * len(table), 640),
-        on_select="rerun", selection_mode="single-row", key=f"shortlist-{hash(st.session_state.query)}-{live_board.visit()}",
+        on_select="rerun", selection_mode="single-row", key=f"shortlist-{hash(st.session_state.query)}",
         column_config={  # fixed widths so the scores never scroll out of view
             "Name": st.column_config.TextColumn(width=128),
             "Call": st.column_config.TextColumn(width=58, help="Representation call: Sign, Watch, or Pass"),

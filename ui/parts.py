@@ -1,4 +1,4 @@
-"""Pieces both pages draw with: the capsule row and the percentile chart."""
+"""Pieces the Streamlit app draws with: the capsule row and the percentile chart."""
 
 from __future__ import annotations
 
