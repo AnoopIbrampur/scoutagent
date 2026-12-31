@@ -176,7 +176,7 @@ This season's real D1 players have a page of their own, in the same design as th
 .venv/bin/python -m local_app                        # opens at http://localhost:8622
 ```
 
-![A search for guards on the real-player page, here with a made-up league. The list is on the left, and the first player's season is on the right.](docs/real-player-page.png)
+![A search for guards on the real-player page, here with a made-up league. The list is on the left, and where the first player shoots from is on the right.](docs/real-player-page.png)
 
 The players in this picture are made up. The page answers only the computer it runs on, loads nothing from other sites, and keeps searches and names out of its addresses and titles.
 
