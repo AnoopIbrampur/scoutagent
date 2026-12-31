@@ -314,17 +314,18 @@ footer p { max-width: 74ch; }
   .stack td::before { content: attr(data-label); color: var(--second); }
 }
 @container player (max-width: 9.5rem) { /* a label can't sit under its number any more, so it goes beside it */
+  h3 { font-size: 1rem; overflow-wrap: break-word; }
   #detail .stats { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .stats div { flex-direction: row; justify-content: space-between; align-items: baseline; gap: .5rem; } .stats dd { font-size: 1.25rem; }
 }
 @container list (max-width: 13rem) { /* his name gets a line to itself */
   #shortlist a { grid-template: "rank call under" auto "who who who" auto "gap gap gap" auto / auto minmax(0, 1fr) auto; column-gap: .75rem; }
   #shortlist a .call { text-align: left; line-height: 1.375rem; } .columns .who { display: none; }
 }
-@media (max-width: 17em) { .top { column-gap: .75rem; } .links { font-size: .8125rem; } } /* so the link stays on one line */
+@media (max-width: 17em) { .top { column-gap: .75rem; } .links { font-size: .8125rem; } .idea { white-space: normal; } } /* so the link stays on one line */
 @media (max-width: 15.4em) {
   .top, .searched .top { position: relative; top: auto; grid-template: "brand" auto "links" auto "intro" auto "form" auto / minmax(0, 1fr); }
   .links { justify-self: start; font-size: .9375rem; } .searchbar, .searched .searchbar { flex-wrap: wrap; } .searchbar :is(input, .primary) { flex: 1 0 100%; }
-  h1 { font-size: min(2.25rem, 20vw); } .examples { row-gap: .5rem; } .idea { white-space: normal; } footer { font-size: .75rem; }
+  h1 { font-size: min(2.25rem, 20vw); } .examples { row-gap: .5rem; } footer { font-size: .75rem; overflow-wrap: break-word; }
 }
 
 /* ------------------------------------------------------------ accessibility settings */
