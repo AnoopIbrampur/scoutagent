@@ -297,15 +297,17 @@ footer p { max-width: 74ch; }
   table { font-size: .8125rem; } th, td { padding-left: .5rem; }
 }
 @container player (max-width: 20rem) { table { font-size: .75rem; } th, td { padding-left: .25rem; } }
-@container player (max-width: 16rem) { /* less room than the smallest phone has at normal text */
+@container player (max-width: 17.25rem) { /* less room than the smallest phone has at normal text */
+  /* The tabs wrap, so each one carries its own line instead of sharing the sliding one. */
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 .75rem; } .thumb { display: none; }
+  .tabs button { padding: 0; border-bottom: .1875rem solid transparent; border-radius: 0; } .tabs button[aria-selected="true"] { border-color: currentColor; }
+}
+@container player (max-width: 16rem) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .worth .big { flex-wrap: wrap; }
   .chart li { grid-template: "label label" auto "gap num" 1.5rem / minmax(0, 1fr) 1.5rem; padding-block: .25rem; }
   .chart .label { grid-area: label; } .chart .gap { grid-area: gap; } .chart .num { grid-area: num; }
   .scale { grid-template-columns: minmax(0, 1fr) 1.5rem; } .scale > :first-child { display: none; }
   .fits li { grid-template-columns: minmax(0, 1fr); }
-  /* The tabs wrap, so each one carries its own line instead of sharing the sliding one. */
-  .tabs { display: flex; flex-wrap: wrap; gap: 0 1rem; } .thumb { display: none; }
-  .tabs button { padding: 0 0 .1875rem; border-radius: 0; } .tabs button[aria-selected="true"] { padding-bottom: 0; border-bottom: .1875rem solid; }
   /* Each row of a wide table becomes a small block: its name, then one line per number. */
   .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stack, .stack :is(tbody, tr, th) { display: block; }
@@ -337,6 +339,7 @@ footer p { max-width: 74ch; }
   .searched .top::before, .back { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) { :root { --second: var(--text); --context: var(--text); --line: currentColor; } }
+@media (forced-colors: active) { .tabs button:not([aria-selected="true"]) { border-color: Canvas; } } /* high contrast would color the see-through lines too */
 
 /* ------------------------------------------------------------ "Does it work on real players?" and the not-found page */
 .article section { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .75rem 3.5rem; border-top: 1px solid var(--line); padding-block: 1.75rem 2.75rem; }
