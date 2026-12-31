@@ -1,7 +1,7 @@
 // The page: read the URL, show the shortlist and one player. The URL is the only state
 // (?q= search, p= player, s= section, all=1 ignore the gate), so links and Back just work.
 
-import { chips, compileRules, parseQuery, search, unpack } from "./search.js";
+import { chips, compileRules, finish, parseQuery, search, unpack } from "./search.js";
 
 const $ = (id) => document.getElementById(id);
 const narrow = matchMedia("(max-width: 899px)");
@@ -357,6 +357,7 @@ async function render({ back = false } = {}) {
   if (state.q !== lastQuery) {
     const first = lastQuery === null;
     $("q").value = state.q;
+    offer("");
     $("q").setCustomValidity("");
     lastQuery = state.q;
     if (first) { shown = data.examples.slice(0, 3); drawExamples(data.examples); } else if (state.q) { rotate(data.examples); scrollTo(0, 0); }
@@ -417,6 +418,44 @@ $("search").addEventListener("submit", (e) => {
   go({ q, p: null, s: null });
 });
 $("q").addEventListener("input", () => $("q").setCustomValidity(""));
+
+// Tab writes down what the box suggests: the gray example when it's empty, or the rest of what's being typed.
+// Once it has, or after Escape, Tab moves on as usual, so nobody using the keyboard gets stuck here.
+let offered = "", accepting = false;
+const keys = matchMedia("(hover: hover) and (pointer: fine)"); // phones have no Tab key
+function offer(rest) {
+  const box = $("q");
+  offered = keys.matches ? rest : "";
+  $("typed").textContent = box.value;
+  $("rest").textContent = box.value ? offered : ""; // when it's empty, the gray example is already there
+  $("typing").classList.toggle("offering", Boolean(offered));
+  $("offer").textContent = offered ? `Suggestion: ${box.value}${offered}. Press Tab to use it, or Escape to skip it.` : "";
+}
+const atEnd = () => $("q").selectionStart === $("q").value.length;
+async function suggest() {
+  const box = $("q");
+  if (!box.value) return offer(box.placeholder);
+  const { examples, rules } = await ready;
+  if (document.activeElement !== box) return;
+  offer("");
+  if (atEnd() && box.scrollWidth <= box.clientWidth) offer(finish(box.value, examples.map((e) => e.query), rules.schools)); // text that has scrolled can't line up with it
+  const [typed, room] = [$("typed"), document.querySelector(".ghost")].map((n) => n.getBoundingClientRect().width);
+  if (offered && room - typed < 32) offer(""); // never offer words there's no room to show
+}
+$("q").addEventListener("input", (e) => { if (e.isComposing || accepting) offer(""); else suggest(); });
+$("q").addEventListener("focus", () => { if (!$("q").value) suggest(); });
+$("q").addEventListener("blur", () => offer(""));
+$("q").addEventListener("keydown", (e) => {
+  if (!offered || e.isComposing) return;
+  if (e.key === "Escape") { e.preventDefault(); offer(""); }
+  if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || !atEnd()) return;
+  e.preventDefault();
+  const text = offered, whole = $("q").value + text;
+  accepting = true;
+  if (!document.execCommand("insertText", false, text)) $("q").value = whole; // typed in, so Undo takes it back out
+  accepting = false;
+  offer("");
+});
 $("more").addEventListener("click", async () => rotate((await ready).examples));
 $("home").addEventListener("click", follow({ q: "", p: null, s: null, all: false }));
 addEventListener("popstate", () => render({ back: true }));
