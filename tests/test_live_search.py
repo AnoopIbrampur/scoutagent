@@ -62,7 +62,8 @@ def test_numbers(t, text, limits) -> None:
 
 @pytest.mark.parametrize("text, low, high", [
     ("a 6-5 point guard", 76, 78), ("under 6'3", None, 74), ("6-7 or taller forward", 79, None), ("7-footer", 84, None), ("seven footers", 84, None),
-    ("6-7 rebounds", None, None), ("6-7 forward with 6-7 rebounds", 78, 80)])
+    ("6-7 rebounds", None, None), ("6-7 forward with 6-7 rebounds", 78, 80), ("guard 6'2 to 6'6", 74, 78), ("between 6-2 and 6-6", 74, 78),
+    ("6 ft 2 to 6 ft 6", 74, 78), ("over 6'8 and under 7'0", 81, 83), ("6'2 and 5+ assists", 73, 75), ("6'2 to 6'6 with 2 to 3 assists", 74, 78)])
 def test_heights(t, text, low, high) -> None:
     q = parse(text, t)
     assert (q.height_min, q.height_max) == (low, high)

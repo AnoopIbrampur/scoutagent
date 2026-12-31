@@ -77,6 +77,9 @@ _PERCENT_BACK_RE = re.compile(rf"\b{_WHERE}\s*(?:%|percent(?:age)?\b|pct\b)\s*(?
 _LIMIT_RE = re.compile(rf"{_VERB}{_CMP}(?<![\w'.-]){_N}{_AFTER}\s*{_STAT}{_GAME}")
 _SCORES_RE = re.compile(rf"\b(?:averag|scor)\w*\s+{_CMP}\b{_N}(?![\d.]*\s*(?:%|'|-|ft\b|feet|foot)){_AFTER}{_GAME}")
 _SEVEN_RE = re.compile(r"\b(?:7|seven)[- ]?foot(?:er)?s?\b(?!\s*\d)")
+_FEET = r"([5-7])\s*(?:'|’|ft\.?|feet|foot|-)\s*(1[01]|\d)\b\s*(?:\"|”|''|in(?:ches)?\b)?"
+_HEIGHTS_RE = re.compile(rf"\b(?:between\s+|from\s+|(over|above|taller than)\s+|at least\s+)?{_FEET}\s*(?:to|and|but|or|through|-|–)\s*"
+                         rf"(?:(under|below|shorter than)\s+|(?:at most|up to)\s+)?{_FEET}")  # 6'2 to 6'6, over 6'2 but under 6'6
 _SMALLER = (r"\b(?:small(?:er)?|minor|lesser|lower)[- ](?:conferences?|leagues?|schools?|programs?|colleges?)\b|\bmid[- ]?majors?\b"
             r"|\bnon[- ]?power(?:[- ]conferences?)?\b|\boutside (?:of )?(?:the )?(?:big|power|major) conferences?\b")
 _LOW = r"\blow[- ]?majors?\b|\b(?:weak(?:er|est)?|smallest)[- ](?:conferences?|leagues?)\b"
@@ -211,6 +214,7 @@ def parse(text: str, players: pd.DataFrame) -> Query:
         return q
     r = _Reader(q.text)
 
+    between = r.take(_HEIGHTS_RE)  # first, or the "2 to" in "6 ft 2 to 6 ft 6" reads as two turnovers
     for m in r.take(_RANGE_RE):
         column = next(c for c, (_, words) in STATS.items() if re.fullmatch(words, m["stat"]))
         q.limits += [(column, ">=", float(m["a"])), (column, "<=", float(m["b"]))]
@@ -225,7 +229,11 @@ def parse(text: str, players: pd.DataFrame) -> Query:
         q.limits.append(("points_pg", _op(m, "points_pg"), float(m["n"])))
     r.take(r"\btop\s+\d+\b")
 
-    if r.take(_SEVEN_RE):
+    if between:
+        over, ft, inch, under, ft2, inch2 = between[0].groups()
+        low, high = sorted((12 * int(ft) + int(inch), 12 * int(ft2) + int(inch2)))
+        q.height_min, q.height_max = low + bool(over), high - bool(under)
+    elif r.take(_SEVEN_RE):
         q.height_min = 84
     else:
         q.height_min, q.height_max = _keyword_heights(r.left)
