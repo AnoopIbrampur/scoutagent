@@ -98,8 +98,27 @@ class League:
         return connect(folder, self.seasons)
 
 
+def shots(box: pd.DataFrame) -> pd.DataFrame:
+    """A play-by-play that adds up to the box scores: every shot, and a few free throws to be ignored."""
+    rng, out = np.random.default_rng(3), []
+    for r in box[box["minutes"] > 0].itertuples():
+        threes, tpm = int(r.three_point_field_goals_attempted), int(r.three_point_field_goals_made)
+        two_made = int(r.field_goals_made) - tpm
+        twos = max(int(r.field_goals_attempted) - threes, two_made)  # the random box can make more twos than it tried
+        threes = int(r.field_goals_attempted) - twos
+        for n, made, value in ((twos, two_made, 2), (threes, tpm, 3), (int(r.free_throws_made), int(r.free_throws_made), 1)):
+            for i in range(n):
+                near = value == 2 and rng.random() < 0.5
+                kind = "MadeFreeThrow" if value == 1 else ["LayUpShot", "DunkShot", "TipShot"][rng.integers(3)] if near else "JumpShot"
+                x, y = ((3.0, 4.0) if rng.random() < 0.3 else (25.0, 23.0)) if value == 3 else (25.0, 2.0) if near else (25.0, float(rng.integers(4, 20)))
+                out.append({"game_id": r.game_id, "team_id": r.team_id, "athlete_id_1": r.athlete_id, "type_text": kind, "score_value": value,
+                            "scoring_play": i < made, "athlete_id_2": 7 if i < made and value > 1 and rng.random() < 0.5 else None,
+                            "coordinate_x_raw": x, "coordinate_y_raw": y})
+    return pd.DataFrame(out).astype({"athlete_id_2": "Int64"})
+
+
 def write_live(folder: Path, league: League) -> None:
-    """The five files the live board reads, for a made-up 2027. The shared writer refuses that season."""
+    """The files the live board reads, for a made-up 2027. The shared writer refuses that season."""
     folder.mkdir(parents=True, exist_ok=True)
     tables = league.files()
     box = tables["box"] = tables["box"].assign(game_date=tables["box"]["game_date"].dt.date)  # a plain date, as in the source
@@ -109,6 +128,7 @@ def write_live(folder: Path, league: League) -> None:
         team_location="Place " + box["team_id"].astype(str), opponent_team_location="Place " + opponent.astype(str),
         team_winner=box["game_id"] % 3 == 0, team_score=70, opponent_team_score=65)
     tables["listing"] = box[["athlete_id", "team_id"]].drop_duplicates().assign(experience_display_value="Junior")
+    tables["shots"] = shots(box)
     con = duckdb.connect()
     for view, (_, name) in live.FILES.items():
         con.register("part", tables[view])

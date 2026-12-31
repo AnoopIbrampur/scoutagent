@@ -176,12 +176,14 @@ This season's real D1 players have a page of their own, in the same design as th
 .venv/bin/python -m local_app                        # opens at http://localhost:8622
 ```
 
-![A search for guards on the real-player page, here with a made-up league. The list is on the left, and the first player's season is on the right.](docs/real-player-page.png)
+![A search for guards on the real-player page, here with a made-up league. The list is on the left, and where the first player shoots from is on the right.](docs/real-player-page.png)
 
 The players in this picture are made up. The page answers only the computer it runs on, loads nothing from other sites, and keeps searches and names out of its addresses and titles.
 
 - **Search in plain English**, such as "6'5 wing from a smaller conference who shoots 38% from three". Fixed rules read it (`scout/live_search.py`), nothing is sent anywhere, and the page lists any words it couldn't use.
 - **Player pages** show his season, how he compares with other D1 guards, forwards or centers, his last five games against the ones before, and every game he has played.
+- **Shots** shows where he shoots from, how often they go in, and how many baskets a teammate set up, next to other D1 guards, forwards or centers. It comes from play-by-play, not Synergy, so there are no play types.
+- **Report** puts his season into words: what he does well, where he's behind, how he scores and what to check on film. Fixed rules write it (`scout/live_report.py`), and it only shows if every number in it matches his stats.
 - **Latest games** lists the best nights from the last day, three days or week with games.
 - **Watchlist and compare**: save players with notes, or tick two or three to see them side by side. Notes save as you type, in one ignored file on your computer.
 
@@ -242,7 +244,7 @@ The Streamlit app and the real-player page run on your own computer, with the co
 
 The web page (`web/`) is built around one picture. A hollow dot is the attention a player gets, a solid dot is his Translation, and the line between them is how overlooked he is. Every row of the list has one, a larger one sits at the top of each player's page, and it slides to the next player's numbers when you switch. The percentile chart and the real-player results use the same dots and lines.
 
-- Before you search, the page shows the 12 most overlooked players in the demo. After a search, the list and the top match sit side by side. On a phone, a player opens as his own screen with a Back link that returns to the same spot in the list. Every search and player has its own link you can send someone.
+- Before you search, the page shows the 12 most overlooked players in the demo. A search changes only the heading and the list, and everything above them stays put. Filter buttons over the list fill in from what was typed, and clicking them changes the search without knowing its words. Picking a player opens him beside the list. On a phone, he opens as his own screen with a Back link that returns to the same spot in the list. Every search and player has its own link you can send someone.
 - Headlines, names and big numbers are in Big Shoulders ([SIL Open Font License](web/fonts/OFL.txt)). It's built into the stylesheet, so nothing loads from another site. Everything else uses the system font, whose digits line up in columns.
 - Rows are separated by thin lines and space instead of cards. A call is always a word, with green for Sign and orange for Pass.
 - The real-player page (`local_app/`) uses the same stylesheet. Its picture is points a game: a hollow dot for his earlier games and a solid one for his last five. `scout/live_page.py` works out every number, so the page only draws them.
@@ -252,7 +254,7 @@ The web page (`web/`) is built around one picture. A hollow dot is the attention
 
 The local app (`ui/app.py`, styles in `ui/style.css`) follows Apple's interface principles.
 
-- The path is search, shortlist, player. A search changes only the heading and the list, and everything above them stays put. Filter buttons over the list fill in from what was typed, and clicking them changes the search without knowing its words. Picking a player opens him beside the list. Synergy tables and the report sit one level down behind a segmented control, and the gate option lives in an Options menu.
+- The path is search, shortlist, player. The shortlist and the player sit side by side and the top match opens on its own. Synergy tables and the report sit one level down behind a segmented control, and the gate option lives in an Options menu.
 - Text uses the system font, with tight spacing on the big headline, normal spacing on body text, and tabular numbers so stats line up.
 - The search bar floats as a blurred, translucent layer that content scrolls under. Cards are soft fills, not boxes.
 - The example searches rotate. A fresh page always shows the same three, so demos are predictable. After each search, or when you click More ideas, they swap to others from a pool of 14 that each show something different the search understands (a messy request, a height range, "D1-ready" sorting, a school name). Every one was checked to return real results.

@@ -58,7 +58,7 @@ def shown(folder) -> str:
 def test_only_the_approved_files_are_listed() -> None:
     assert sorted(n for _, n in live.FILES.values()) == [
         "mbb_ratings_2027.parquet", "mbb_team_group_seasons_2027.parquet", "player_box_2027.parquet",
-        "player_core_2027.parquet", "rosters_2027.parquet"]
+        "player_core_2027.parquet", "rosters_2027.parquet", "shots_2027.parquet"]
 
 
 @pytest.mark.parametrize("damage", ["check.json", "scores.csv", "edit"])
@@ -76,7 +76,7 @@ def test_one_check_a_day_and_only_changed_files(source, tmp_path) -> None:
 
     source.files["player_box_2027.parquet"] = b"v2"
     assert "Already checked today" in live.refresh(build, folder, now=NOW + timedelta(hours=5))
-    assert len(source.downloads) == 5
+    assert len(source.downloads) == 6
 
     source.downloads.clear()
     live.refresh(build, folder, now=NOW + timedelta(days=1))

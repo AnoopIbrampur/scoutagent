@@ -4,7 +4,7 @@ The only code that may open 2027 files. scout.sportsdataverse still refuses them
 is saved for the live check in docs/LIVE_CHECK_2027.md. This board opens them under three rules:
 
   * Only after the live check is frozen: its record is committed and the private scores match its hash.
-  * Only the files Anoop approved: box scores, rosters, bios, ratings and conferences.
+  * Only the files Anoop approved: box scores, rosters, bios, ratings, conferences and shots.
   * Nothing here feeds back. No weights change, and nothing is compared with 2026 scores.
 
 refresh() downloads what changed, builds the board in a side folder, and swaps it in only if everything
@@ -53,6 +53,7 @@ FILES = {  # view -> (release, file)
     "core": ("espn_mens_college_basketball_player_core", f"player_core_{LIVE_SEASON}.parquet"),
     "rating": ("mbb_ratings", f"mbb_ratings_{LIVE_SEASON}.parquet"),
     "grp": ("mbb_groups", f"mbb_team_group_seasons_{LIVE_SEASON}.parquet"),
+    "shots": ("espn_mens_college_basketball_shots", f"shots_{LIVE_SEASON}.parquet"),  # only for scout/live_report.py: the board never uses it
 }
 
 
@@ -150,7 +151,8 @@ def refresh(build: Callable[[Path], dict[str, Any]], folder: Path = LIVE_DIR, re
             if not have:
                 raise LiveBoardError("There are no files here to rebuild from.")
             for _, name in FILES.values():
-                shutil.copy2(have / name, staging / name)
+                if name != FILES["shots"][1] or (have / name).exists():  # boards from before shots were added don't have it
+                    shutil.copy2(have / name, staging / name)
             changed = []
         else:
             changed = collect(folder, staging)
@@ -188,6 +190,8 @@ def connect_live(files: Path, through: date | None = None) -> duckdb.DuckDBPyCon
     con = duckdb.connect()
     con.execute("set memory_limit='2GB'; set threads=4")
     for view, (_, name) in FILES.items():
+        if view == "shots":
+            continue
         cut = f" where game_date <= '{through}'" if view == "box" and through else ""
         con.execute(f"create view {view} as select * from read_parquet('{files / name}'){cut}")
     return con
@@ -317,7 +321,7 @@ def latest_games(files: Path, days: int) -> pd.DataFrame:
 
 
 def build_board(files: Path) -> dict[str, Any]:
-    """Everything the page shows, from the five live files."""
+    """Everything the page shows, from the live files."""
     frozen, result = json.loads(FREEZE.read_text()), json.loads(RESULT.read_text())
     test = next(r for r in result["Main measure (edge = difference from the baseline)"] if r["score"] == "refitted")
     con = connect_live(files)
