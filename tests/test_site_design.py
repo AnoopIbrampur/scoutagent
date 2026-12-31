@@ -11,12 +11,14 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 from functools import partial
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from itertools import product
 from queue import Queue
 from threading import Thread
+from types import ModuleType
 
 import pytest
 
@@ -256,7 +258,9 @@ class Server(ThreadingHTTPServer):
 
 
 @pytest.mark.skipif(CHROME is None, reason="Google Chrome is not installed")
-def test_larger_text_never_scrolls_a_page_sideways(tmp_path) -> None:
+def test_larger_text_never_scrolls_a_page_sideways(tmp_path, monkeypatch) -> None:
+    # The Streamlit tests leave their app as the main program, and on a Mac the build's helpers would start by running it.
+    monkeypatch.setitem(sys.modules, "__main__", ModuleType("__main__"))
     site = tmp_path / "scoutagent"  # the not-found page asks for its files at /scoutagent/
     export(site, limit=1, workers=1)
     player = next((site / "data/players").glob("*.json")).stem
