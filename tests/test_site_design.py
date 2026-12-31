@@ -106,30 +106,31 @@ def share(value: str) -> float:
 @pytest.mark.parametrize("dark", [False, True])
 def test_text_is_readable_on_every_color(dark) -> None:
     t = tokens(dark)
-    page, surface, text = rgb(t["page"]), rgb(t["surface"]), rgb(t["text"])
-    fill = mix(text, page, float(t["fill"].split("/")[1].strip(" )")))
-    pairs = {f"{ink} on {where}": (rgb(t[ink]), back) for (ink, (where, back)) in
-             product(("text", "second", "accent"), {"page": page, "surface": surface, "fill": fill}.items())}
-    pairs |= {f"{ink} label": (rgb(t[ink]), mix(rgb(t[ink]), page, share(t["tint"]))) for ink in ("accent", "good", "warn")}
-    pairs |= {"flag on surface": (rgb(t["warn"]), surface), "white on button": ((255, 255, 255), rgb(t["accent-fill"])),
-              "picked row": (text, mix(rgb(t["accent"]), page, share(t["picked"]))), "tab": (text, rgb(t["raised"]))}
+    page, text = rgb(t["page"]), rgb(t["text"])
+    pressed = mix(text, page, float(t["fill"].split("/")[1].strip(" )")))
+    picked = mix(rgb(t["accent"]), page, share(t["picked"]))
+    pairs = {f"{ink} on the page": (rgb(t[ink]), page) for ink in ("text", "second", "accent", "good", "warn")}
+    pairs |= {"white on button": ((255, 255, 255), rgb(t["accent-fill"])), "picked row": (text, picked),
+              "chosen columns": (page, text)} | {f"{ink} on a pressed row": (rgb(t[ink]), pressed) for ink in ("text", "good", "warn", "accent")}
     assert {k: round(contrast(*v), 2) for k, v in pairs.items() if contrast(*v) < 4.5} == {}
-    assert contrast(rgb(t["accent-fill"]), page) >= 3 and contrast(rgb(t["accent-fill"]), surface) >= 3  # the Tab outline
+    # shapes need 3 to 1: the Tab outline, the dots and lines, and the hollow dot's ring
+    shapes = {(ink, name): contrast(rgb(t[ink]), back) for ink, (name, back) in
+              product(("accent-fill", "bar", "context", "second"), {"page": page}.items())} | {("bar", "picked row"): contrast(rgb(t["bar"]), picked)}
+    assert {k: round(v, 2) for k, v in shapes.items() if v < 3} == {}
 
 
 def test_every_gray_is_the_same_kind_of_gray() -> None:
     colors = [rgb(h) for h in re.findall(r"#[0-9a-f]{3,6}\b", CSS)]
-    colors += [tuple(map(int, m)) for m in re.findall(r"(?:rgb\(|--shadow: )(\d+) (\d+) (\d+)", CSS)]
+    colors += [tuple(map(int, m)) for m in re.findall(r"rgb\((\d+) (\d+) (\d+)", CSS)]
     grays = {c for c in colors if max(c) - min(c) < 12} - {(255, 255, 255), (0, 0, 0)}
-    assert len(grays) > 5 and all(r == g and 1 <= b - g <= 5 for r, g, b in grays), grays
+    assert len(grays) >= 5 and all(r == g and 1 <= b - g <= 5 for r, g, b in grays), grays
     see_through = re.findall(r"rgb\((\d+ \d+ \d+) / (\.\d+)\)", CSS)  # thin black or white is a plain gray in disguise
     assert see_through and not [c for c, a in see_through if c in ("0 0 0", "255 255 255") and float(a) < .5]
 
 
-def test_shadows_use_the_shadow_color() -> None:
-    shadows = re.findall(r"box-shadow:([^;]+);", CSS)
-    blurred = [part for s in shadows for part in s.split("),") if "rgb(" in part]
-    assert blurred and all("rgb(var(--shadow)" in part for part in blurred)
+def test_nothing_has_a_shadow() -> None:
+    """Lines and space do that job. A shadow added later would need the color of whatever it falls on."""
+    assert "shadow" not in CSS
 
 
 # --------------------------------------------------------------------------- layout, type and motion
@@ -144,9 +145,9 @@ def test_hover_is_only_for_a_mouse() -> None:
 
 
 def test_button_text_stays_on_one_line() -> None:
-    for name in (".primary {", ".pill, .quiet {", ".segmented button {", ".chip {"):
-        rule = CSS[CSS.index("\n" + name):]
-        assert "white-space: nowrap" in rule[:rule.index("}")], name
+    for name in (".primary {", ".idea, .quiet {", ".tabs button {", ".pick {", ".back {"):
+        rules = re.findall(rf"\n *{re.escape(name)}([^}}]*)\}}", CSS)
+        assert any("white-space: nowrap" in rule for rule in rules), name
 
 
 def test_small_text_is_never_thin() -> None:
@@ -158,7 +159,7 @@ def test_small_text_is_never_thin() -> None:
 def test_motion_only_uses_what_a_browser_can_keep_smooth() -> None:
     moved = {part.split()[0] for t in re.findall(r"transition:([^;]+);", CSS) for part in re.split(r",(?![^(]*\))", t)}
     assert moved <= {"transform", "background-color", "none"} and "@keyframes" not in CSS
-    assert re.findall(r"\.animate\(\{ (\w+):", APP) == ["opacity"]
+    assert re.findall(r"\.animate\(\{ (\w+):", APP) == ["transform", "opacity"]
 
 
 def test_the_tab_outline_is_never_removed() -> None:
@@ -176,7 +177,7 @@ def test_the_page_opens_the_way_it_will_stay() -> None:
     from html import unescape
     from urllib.parse import unquote_plus
     page = (WEB / "index.html").read_text()
-    pills = [(unquote_plus(q), unescape(label)) for q, label in re.findall(r'class="pill" href="\?q=([^"]+)">([^<]+)<', page)]
+    pills = [(unquote_plus(q), unescape(label)) for q, label in re.findall(r'class="idea" href="\?q=([^"]+)">([^<]+)<', page)]
     assert pills == [(e["query"], e["label"]) for e in json.loads((WEB / "examples.json").read_text())[:3]]
     assert all(len(e["label"]) <= 30 for e in json.loads((WEB / "examples.json").read_text()))  # fits the smallest phone
 

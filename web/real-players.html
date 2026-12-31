@@ -21,10 +21,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="article">
-<header class="hero">
-  <p class="overline"><a href="./">‹ ScoutAgent</a></p>
-  <h1>Does it work on real players?</h1>
-  <p class="lede">The score did not beat points per game. It was tested on {{players}} real players who moved to a stronger D1 program in 2025 or 2026, to see who would earn minutes there.</p>
+<header class="top">
+  <p class="brand"><a href="./">ScoutAgent</a></p>
+  <nav class="links" aria-label="More"><a href="./">Search players</a></nav>
+  <div class="intro">
+    <h1>Does it work on real players?</h1>
+    <p class="lede">The score did not beat points per game. It was tested on {{players}} real players who moved to a stronger D1 program in 2025 or 2026, to see who would earn minutes there.</p>
+  </div>
 </header>
 
 <main>
@@ -37,8 +40,8 @@
         <h3>Difference from points per game</h3>
         <p class="note">How well each one ranked players by minutes at the new school, in rank correlation. The dot is the result, and the line is its 95% interval.</p>
       </figcaption>
-      <p class="legend"><span class="key"></span>ScoutAgent <span class="key other"></span>Simple comparison</p>
-      <ul class="gaps">
+      <p class="key"><span><i class="dot"></i>ScoutAgent</span><span><i class="dot other"></i>Simple comparison</span></p>
+      <ul class="results">
 {{chart}}
       </ul>
       <div class="axis" aria-hidden="true"><span></span><span class="ends"><span>‹ Worse</span><span class="zero" style="--at:{{zero}}%">Points per game</span><span>Better ›</span></span><span></span></div>
@@ -47,10 +50,14 @@
 
   <section>
     <h2>In plain numbers</h2>
-    <p>Take the top quarter of players by each score. How many became rotation players, averaging 15 or more minutes over all of the new team’s games? “Everyone” is all {{players}} who moved up.</p>
-    <dl class="tiles">
-{{tiles}}
-    </dl>
+    <p>Take the top quarter of players by each score. How many became rotation players, averaging 15 or more minutes over all of the new team’s games?</p>
+    <figure>
+      <ul class="results">
+{{shares}}
+      </ul>
+      <div class="axis" aria-hidden="true"><span></span><span class="ends"><span>50%</span><span class="zero" style="--at:{{everyone_at}}%">Everyone, {{everyone}}</span><span>90%</span></span><span></span></div>
+    </figure>
+    <p class="note">The lines are 95% intervals. Everyone, at {{everyone}}, is all {{players}} who moved up.</p>
   </section>
 
   <section>
@@ -80,7 +87,7 @@
 
   <section>
     <h2>All the numbers</h2>
-    <div class="table-wrap">
+    <div>
       <table aria-label="Results for every score">
         <thead><tr><th scope="col">Score before the move</th><th scope="col">Rank correlation</th><th scope="col">Difference from points per game</th><th scope="col">Top quarter who became rotation players</th></tr></thead>
         <tbody>

@@ -44,8 +44,8 @@ def test_only_the_synthetic_players_are_exported(site) -> None:
 def test_player_page_agrees_with_its_report(site) -> None:
     for path in (site / "site/data/players").glob("*.json"):
         p = read(path)
-        tiles = {label: value for label, value, _ in p["tiles"]}
-        assert f"Translation {tiles['Translation']}, Underrated {tiles['Underrated']}" in p["report"]
+        assert f"Translation {p['scores']['translation']}, Underrated {p['scores']['underrated']}" in p["report"]
+        assert f"Attention {p['scores']['attention']} from " in " ".join(p["notes"])
         assert all(f"{what}: {detail}" in p["report"] for what, detail in p["reasons"])
         assert p["call"] in ("Sign", "Watch", "Pass") and p["fits"] and p["synergy"]["tables"]["offense"]
         assert "API key" not in json.dumps(p)  # server-side notes mean nothing on a static page

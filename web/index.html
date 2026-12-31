@@ -29,46 +29,42 @@
   // layout, so the page doesn't show the headline first and then jump.
   {
     const u = new URLSearchParams(location.search), player = Boolean(u.get("p")), look = document.body.classList;
-    const results = player || Boolean((u.get("q") || "").trim());
-    look.toggle("searched", results); look.toggle("loading", results); look.toggle("reading", player);
+    look.toggle("searched", player || Boolean((u.get("q") || "").trim())); look.toggle("reading", player); look.add("loading");
   }
 </script>
-<header class="hero">
-  <p class="overline"><a href="./" id="home">ScoutAgent</a></p>
-  <h1>Find the players attention missed.</h1>
-  <p class="lede">Built for player representation. Describe who you need, and ScoutAgent ranks small-school players by how their stats might translate to D1, makes a sign, watch or pass call, and shows where they’d fit.</p>
-  <p class="demo-note">Demo data: every player and school here is made up. On real players, the box-score part of this score did worse than points per game. <a href="real-players.html">See the test</a></p>
+<header class="top">
+  <p class="brand"><a href="./" id="home">ScoutAgent</a></p>
+  <nav class="links" aria-label="More"><a href="real-players.html">Real-player test</a></nav>
+  <div class="intro">
+    <h1>Find the players attention missed.</h1>
+    <p class="lede">Describe the player you need. You get a ranked list of small-school players, and for each one a call, the programs he’d fit and what to lead with.</p>
+  </div>
+  <form class="searchbar" id="search" role="search" action="./">
+    <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
+    <button class="primary" type="submit">Search</button>
+  </form>
 </header>
 
-<form class="searchbar" id="search" role="search" action="./">
-  <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
-  <button class="primary" type="submit">Search</button>
-</form>
-
-<nav class="examples" aria-label="Example searches">
-  <span id="pills">
-    <a class="pill" href="?q=Find+a+D2+point+guard+who%27d+translate+to+D1%2C+strong+passer%2C+under+6%273%22">D2 passer under 6'3"</a>
-    <a class="pill" href="?q=Best+shooting+wings+from+small+schools">Shooting wings, small schools</a>
-    <a class="pill" href="?q=NAIA+or+D3+big+who+protects+the+rim">NAIA or D3 rim protector</a>
-  </span>
-  <button type="button" class="quiet" id="more">More ideas</button>
-</nav>
-
 <main>
-  <section id="summary" aria-live="polite">
-    <div class="panel start">
-      <h2>Start with a description</h2>
-      <p class="note">Give a level, a position, a size, and what he should be good at. For example:</p>
-      <p class="quote">NAIA wing who shoots it, 6'5 or taller</p>
-    </div>
-  </section>
+  <div class="asked">
+    <section id="summary" aria-live="polite"></section>
+    <nav class="examples" aria-label="Example searches">
+      <span id="pills">
+        <a class="idea" href="?q=Find+a+D2+point+guard+who%27d+translate+to+D1%2C+strong+passer%2C+under+6%273%22">D2 passer under 6'3"</a>
+        <a class="idea" href="?q=Best+shooting+wings+from+small+schools">Shooting wings, small schools</a>
+        <a class="idea" href="?q=NAIA+or+D3+big+who+protects+the+rim">NAIA or D3 rim protector</a>
+      </span>
+      <button type="button" class="quiet" id="more">More ideas</button>
+    </nav>
+    <p class="demo-note">Demo data: every player and school here is made up. On real players, the box-score part of this score did worse than points per game. <a href="real-players.html">See the test</a></p>
+  </div>
   <div class="split" id="split" hidden>
     <section id="shortlist" aria-label="Shortlist"></section>
     <article id="detail" aria-label="Player"></article>
   </div>
 </main>
 
-<noscript><p class="panel">ScoutAgent needs JavaScript to search.</p></noscript>
+<noscript><p>ScoutAgent needs JavaScript to search.</p></noscript>
 
 <footer>
   <p>Scores come from a hand-set formula. Its box-score part did worse than points per game at ranking which real players would earn minutes after moving up within D1 (<a href="real-players.html">see the test</a>). The rest, including the D2, D3 and NAIA adjustments, is untested. Treat a call as a reason to watch film, not a verdict.</p>
