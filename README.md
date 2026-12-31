@@ -4,7 +4,7 @@ ScoutAgent finds college basketball players that recruiters overlook, and shows 
 
 **[Try it in your browser](https://anoopibrampur.github.io/scoutagent/)**. There's nothing to install or sign in to.
 
-[![A search for a D2 point guard. The shortlist is on the left, and the top match's leverage points and best-fit D1 programs are on the right.](docs/screenshot.png)](https://anoopibrampur.github.io/scoutagent/)
+[![A search for a D2 point guard. The headline and search box are at the top. Below them, the matching players are on the left, and the open player's leverage points and best-fit D1 programs are on the right.](docs/screenshot.png)](https://anoopibrampur.github.io/scoutagent/)
 
 Attention follows big programs, not performance, so good players at small schools get missed. Type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"" and you get a ranked shortlist. Two scores drive it:
 
@@ -252,7 +252,7 @@ The web page (`web/`) is built around one picture. A hollow dot is the attention
 
 The local app (`ui/app.py`, styles in `ui/style.css`) follows Apple's interface principles.
 
-- The path is search, shortlist, player. The shortlist and the player sit side by side and the top match opens on its own. Synergy tables and the report sit one level down behind a segmented control, and the gate option lives in an Options menu.
+- The path is search, shortlist, player. A search changes only the heading and the list, and everything above them stays put. Picking a player opens him beside the list. Synergy tables and the report sit one level down behind a segmented control, and the gate option lives in an Options menu.
 - Text uses the system font, with tight spacing on the big headline, normal spacing on body text, and tabular numbers so stats line up.
 - The search bar floats as a blurred, translucent layer that content scrolls under. Cards are soft fills, not boxes.
 - The example searches rotate. A fresh page always shows the same three, so demos are predictable. After each search, or when you click More ideas, they swap to others from a pool of 14 that each show something different the search understands (a messy request, a height range, "D1-ready" sorting, a school name). Every one was checked to return real results.
