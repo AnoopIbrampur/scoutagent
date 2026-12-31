@@ -200,6 +200,7 @@ Everything runs without one. Queries go through a keyword parser and reports com
 | `python -m scripts.validate_transfers --simulate` | Self-test of the transfer check on simulated data with known level factors. |
 | `python -m scripts.validate_transfers --transfers data/transfers.csv` | Checks the scoring against real players who moved up to D1. |
 | `python -m scripts.export_static` | Builds the web version into `build/site`, including the page on the real-player test. |
+| `python -m scripts.previews` | Redraws the pictures that show when someone shares a link to the site (needs Chrome). |
 | `pytest -q` | Runs all the tests. One is skipped unless you have real Synergy exports. |
 
 ## The web version
@@ -238,3 +239,5 @@ Both front ends follow Apple's interface principles. These notes describe the St
 - Colors are Apple's system colors for light and dark, set in `.streamlit/config.toml`, so the app follows your OS setting. Surfaces take their tint from the text color, so they stay readable even if Streamlit's theme and the OS disagree.
 - The list and player stack when there isn't room for both, and the metric tiles wrap instead of truncating.
 - It respects reduced motion, reduced transparency and higher contrast settings, and buttons are at least 44pt tall.
+
+The web page has a few stricter rules, and `tests/test_site_design.py` checks them: text is readable on every color in light and dark, every gray leans the same way, nothing scrolls sideways (Synergy's 22 columns show a few at a time), button text stays on one line, the keyboard outline is never hidden, problems are said in words, and every page has its own title and preview picture.
