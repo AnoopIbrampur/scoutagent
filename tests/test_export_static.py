@@ -74,7 +74,7 @@ def test_every_file_link_carries_the_same_version(site) -> None:
     pages = {p.name: p.read_text() for p in (site / "site").glob("*.html")}
     links = [link for text in pages.values() for link in re.findall(r'(?:href|src)="((?!https?:|data:|#)[^"]+\.(?:css|js|json)[^"]*)"', text)]
     links += re.findall(r'from "\./([^"]+)"', (site / "site/app.js").read_text())
-    assert len(links) == 7 and len({link.partition("?v=")[2] for link in links}) == 1 and all("?v=" in link for link in links)
+    assert len(links) == 9 and len({link.partition("?v=")[2] for link in links}) == 1 and all("?v=" in link for link in links)
     assert all((site / "site" / link.partition("?")[0]).is_file() for link in links)
     assert "fetch(path + version)" in (site / "site/app.js").read_text()
 

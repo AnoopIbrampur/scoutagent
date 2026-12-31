@@ -128,3 +128,12 @@ export function search(players, f, rules, { gated = true, limit = 25 } = {}) {
 export function unpack(index) {
   return index.players.map((row) => Object.fromEntries(index.columns.map((c, i) => [c, row[i]])));
 }
+
+// ------------------------------------------------------------------ what the box suggests
+// Only things the search understands. tests/web/parity.test.mjs checks each one against the parser.
+export const PHRASES = [
+  "point guard", "shooting guard", "shooting wing", "small forward", "small-school", "small school", "power forward", "combo guard", "center", "guard", "wing", "forward",
+  "stretch four", "big man", "strong passer", "rim protector", "rebounding", "lockdown defender", "efficient scorer", "low turnovers",
+  "who can shoot", "who can pass", "who can score", "who can rebound", "who plays defense", "who protects the rim", "who takes care of the ball", "takes care of the ball",
+  "under 6'4\"", "at least 6'6\"", "over 6'8\"", "most D1-ready", "division 2", "division 3",
+];

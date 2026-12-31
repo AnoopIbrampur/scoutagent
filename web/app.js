@@ -1,7 +1,8 @@
 // The page: read the URL, show the shortlist and one player. The URL is the only state
 // (?q= search, p= player, s= section, all=1 ignore the gate), so links and Back just work.
 
-import { chips, compileRules, parseQuery, search, unpack } from "./search.js";
+import { chips, compileRules, parseQuery, PHRASES, search, unpack } from "./search.js";
+import { suggestIn } from "./suggest.js";
 
 const $ = (id) => document.getElementById(id);
 const narrow = matchMedia("(max-width: 899px)");
@@ -194,10 +195,10 @@ function synergy(p, { synergyColumns }) {
     const plays = table.startsWith("playtypes"), columns = COLUMN_GROUPS.find(([name]) => name === group)[1];
     const at = columns.map((c) => synergyColumns.indexOf(c));
     for (const b of picks) b.setAttribute("aria-pressed", String(b.textContent === group));
-    box.replaceChildren(el("table", {},
+    box.replaceChildren(el("table", { class: "stack" },
       el("thead", {}, el("tr", {}, [plays ? "Play type" : "Situation", ...columns].map((c) => el("th", { scope: "col" }, c)))),
       el("tbody", {}, p.synergy.tables[table].map(([first, ...cells]) =>
-        el("tr", {}, el("th", { scope: "row" }, first.replace("Miscellaneous", "Misc.")), at.map((i) => el("td", {}, cells[i])))))));
+        el("tr", {}, el("th", { scope: "row" }, first.replace("Miscellaneous", "Misc.")), at.map((i, n) => el("td", { "data-label": columns[n] }, cells[i])))))));
     about.textContent = "The same stats as a Synergy Player Details export, grouped to fit, with made-up numbers. Ranks are percentiles across all players. A dash means fewer than 10 possessions."
       + (plays ? " The play-type layout is assumed until a real play-type export confirms it." : "");
   }
@@ -357,6 +358,7 @@ async function render({ back = false } = {}) {
   if (state.q !== lastQuery) {
     const first = lastQuery === null;
     $("q").value = state.q;
+    stopSuggesting();
     $("q").setCustomValidity("");
     lastQuery = state.q;
     if (first) { shown = data.examples.slice(0, 3); drawExamples(data.examples); } else if (state.q) { rotate(data.examples); scrollTo(0, 0); }
@@ -417,6 +419,11 @@ $("search").addEventListener("submit", (e) => {
   go({ q, p: null, s: null });
 });
 $("q").addEventListener("input", () => $("q").setCustomValidity(""));
+
+const stopSuggesting = suggestIn($("q"), async () => {
+  const { examples, rules } = await ready;
+  return { queries: examples.map((e) => e.query), phrases: PHRASES, schools: rules.schools };
+});
 $("more").addEventListener("click", async () => rotate((await ready).examples));
 $("home").addEventListener("click", follow({ q: "", p: null, s: null, all: false }));
 addEventListener("popstate", () => render({ back: true }));

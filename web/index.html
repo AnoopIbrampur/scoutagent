@@ -20,6 +20,7 @@
 <link rel="apple-touch-icon" href="previews/icon.png">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="search.js">
+<link rel="modulepreload" href="suggest.js">
 <link rel="preload" href="data/index.json" as="fetch" crossorigin>
 <script type="module" src="app.js"></script>
 </head>
@@ -40,7 +41,12 @@
     <p class="lede">Describe the player you need. You get a ranked list of small-school players, and for each one a call, the programs he’d fit and what to lead with.</p>
   </div>
   <form class="searchbar" id="search" role="search" action="./">
-    <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
+    <span class="typing" id="typing">
+      <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" aria-autocomplete="inline" aria-describedby="offer" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
+      <span class="ghost" aria-hidden="true"><span><i id="typed"></i><span id="rest"></span></span></span>
+      <kbd aria-hidden="true">Tab</kbd>
+      <span class="sr" id="offer" aria-live="polite"></span>
+    </span>
     <button class="primary" type="submit">Search</button>
   </form>
 </header>
