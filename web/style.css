@@ -38,7 +38,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
-body { font: 400 1rem/1.5 var(--font); overflow-wrap: break-word; color: var(--text); background: var(--page); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+body { font: 400 1rem/1.5 var(--font); color: var(--text); background: var(--page); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .top, main, footer, noscript { padding-inline: var(--gutter); }
 a { color: var(--accent); text-decoration: none; }
 p a, li p a, .examples a, .quiet { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
@@ -58,7 +58,7 @@ h1 { font-size: clamp(2.25rem, 12.6vw, 3.75rem); line-height: 1.07; letter-spaci
 @media (min-width: 900px) { h1 { font-size: clamp(3.75rem, 7.35vw, 5.875rem); } }
 h2 { font-size: 1.75rem; line-height: 1.1; letter-spacing: -.004em; }
 h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; margin: 2.25rem 0 .5rem; }
-.title { font-size: min(clamp(2.25rem, 10.5vw, 3.5rem), 18cqi); line-height: 1.07; letter-spacing: -.008em; text-wrap: balance; }
+.title { font-size: min(clamp(2.25rem, 10.5vw, 3.5rem), 18cqi); line-height: 1.07; letter-spacing: -.008em; text-wrap: balance; overflow-wrap: break-word; } /* 18cqi: the longest name in the data fits its column */
 .note, .side { font-size: .8125rem; color: var(--second); font-weight: var(--small); }
 .note { max-width: 68ch; }
 .good { color: var(--good); } .warn { color: var(--warn); }
@@ -305,7 +305,7 @@ footer p { max-width: 74ch; }
   .fits li { grid-template-columns: minmax(0, 1fr); }
   /* The tabs wrap, so each one carries its own line instead of sharing the sliding one. */
   .tabs { display: flex; flex-wrap: wrap; gap: 0 1rem; } .thumb { display: none; }
-  .tabs button { padding: 0; border-bottom: .1875rem solid transparent; border-radius: 0; } .tabs button[aria-selected="true"] { border-color: var(--text); }
+  .tabs button { padding: 0 0 .1875rem; border-radius: 0; } .tabs button[aria-selected="true"] { padding-bottom: 0; border-bottom: .1875rem solid; }
   /* Each row of a wide table becomes a small block: its name, then one line per number. */
   .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stack, .stack :is(tbody, tr, th) { display: block; }
@@ -314,7 +314,7 @@ footer p { max-width: 74ch; }
   .stack td::before { content: attr(data-label); color: var(--second); }
 }
 @container player (max-width: 9.5rem) { /* a label can't sit under its number any more, so it goes beside it */
-  .stats { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .stats div { flex-direction: row; justify-content: space-between; align-items: baseline; gap: .5rem; } .stats dd { font-size: 1.25rem; }
+  #detail .stats { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .stats div { flex-direction: row; justify-content: space-between; align-items: baseline; gap: .5rem; } .stats dd { font-size: 1.25rem; }
 }
 @container list (max-width: 13rem) { /* his name gets a line to itself */
   #shortlist a { grid-template: "rank call under" auto "who who who" auto "gap gap gap" auto / auto minmax(0, 1fr) auto; column-gap: .75rem; }
