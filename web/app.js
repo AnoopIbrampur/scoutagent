@@ -174,7 +174,7 @@ const overview = (p) => [
 
 const fit = (p) => [
   heading("Leverage points"),
-  p.leverage.length ? el("ul", { class: "rows" }, rows(p.leverage))
+  p.leverage.length ? el("ul", { class: "rows stacked" }, rows(p.leverage))
     : note("No standout numbers to lead with yet."),
   p.leverage.length ? note("What to lead with when talking to a program or a collective.") : null,
   heading("Best-fit destinations"),

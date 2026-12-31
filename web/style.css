@@ -215,6 +215,7 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .rows + .note { margin-top: .75rem; }
 .fits .detail { grid-column: 1 / -1; max-width: 62ch; text-wrap: pretty; } .fits .num { font-weight: 600; }
 
+.stacked li { grid-template-columns: minmax(0, 1fr); }
 @container player (max-width: 34rem) { .rows:not(.fits) li { grid-template-columns: minmax(0, 1fr); } }
 
 /* percentiles, each drawn from the D1 average at 50 */

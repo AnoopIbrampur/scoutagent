@@ -229,7 +229,18 @@ It has two quirks. A free app goes to sleep after a few days without visitors an
 
 ## UI design
 
-Both front ends follow Apple's interface principles. These notes describe the Streamlit UI (`ui/app.py`, styles in `ui/style.css`). The web page (`web/`) works the same way, with three differences: on a phone a player opens as his own screen with a Back link, the cutoff toggle sits next to the count it changes, and every search and player has its own link you can send someone.
+### The web page
+
+The web page (`web/`) is built around one picture. A hollow dot is the attention a player gets, a solid dot is his Translation, and the line between them is how overlooked he is. Every row of the list has one, a larger one sits at the top of each player's page, and it slides to the next player's numbers when you switch. The percentile chart and the real-player results use the same dots and lines.
+
+- Before you search, the page shows the 12 most overlooked players in the demo. After a search, the list and the top match sit side by side. On a phone, a player opens as his own screen with a Back link that returns to the same spot in the list. Every search and player has its own link you can send someone.
+- Headlines, names and big numbers are in Big Shoulders ([SIL Open Font License](web/fonts/OFL.txt)). It's built into the stylesheet, so nothing loads from another site. Everything else uses the system font, whose digits line up in columns.
+- Rows are separated by thin lines and space instead of cards. A call is always a word, with green for Sign and orange for Pass.
+- `tests/test_site_design.py` checks the rules: text is readable on every color in light and dark, every gray leans the same way, nothing scrolls sideways (Synergy's 22 columns show a few at a time), button text stays on one line, the keyboard outline is never hidden, problems are said in words, and every page has its own title and preview picture.
+
+### The Streamlit app
+
+The local app (`ui/app.py`, styles in `ui/style.css`) follows Apple's interface principles.
 
 - The path is search, shortlist, player. The shortlist and the player sit side by side and the top match opens on its own. Synergy tables and the report sit one level down behind a segmented control, and the gate option lives in an Options menu.
 - Text uses the system font, with tight spacing on the big headline, normal spacing on body text, and tabular numbers so stats line up.
@@ -239,5 +250,3 @@ Both front ends follow Apple's interface principles. These notes describe the St
 - Colors are Apple's system colors for light and dark, set in `.streamlit/config.toml`, so the app follows your OS setting. Surfaces take their tint from the text color, so they stay readable even if Streamlit's theme and the OS disagree.
 - The list and player stack when there isn't room for both, and the metric tiles wrap instead of truncating.
 - It respects reduced motion, reduced transparency and higher contrast settings, and buttons are at least 44pt tall.
-
-The web page has a few stricter rules, and `tests/test_site_design.py` checks them: text is readable on every color in light and dark, every gray leans the same way, nothing scrolls sideways (Synergy's 22 columns show a few at a time), button text stays on one line, the keyboard outline is never hidden, problems are said in words, and every page has its own title and preview picture.
