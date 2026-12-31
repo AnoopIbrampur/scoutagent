@@ -137,6 +137,12 @@ def test_nothing_scrolls_sideways() -> None:
     assert not re.search(r"overflow-x:\s*(auto|scroll)|overflow:\s*(auto|scroll)|overflow:\s*(auto|scroll) ", CSS)
 
 
+def test_hover_is_only_for_a_mouse() -> None:
+    """On a phone, :hover sticks to whatever was touched last, so rows would stay lit after scrolling."""
+    mouse_only = "".join(re.findall(r"@media \(hover: hover\) \{(?:[^{}]*\{[^{}]*\})+\s*\}", CSS))
+    assert CSS.count(":hover") - mouse_only.count(":hover") == CSS.count(".back:hover") == 1  # .back:hover only removes an underline
+
+
 def test_button_text_stays_on_one_line() -> None:
     for name in (".primary {", ".pill, .quiet {", ".segmented button {", ".chip {"):
         rule = CSS[CSS.index("\n" + name):]
@@ -156,7 +162,9 @@ def test_motion_only_uses_what_a_browser_can_keep_smooth() -> None:
 
 
 def test_the_tab_outline_is_never_removed() -> None:
-    assert not re.search(r"outline:\s*(none|0)", CSS) and ":focus-visible { outline: 3px solid" in CSS
+    assert ":focus-visible { outline: 3px solid" in CSS
+    assert re.findall(r"([^{}\n]+)\{[^{}]*outline:\s*(?:none|0)", CSS) == [".title:focus "]  # a heading, which Tab never reaches
+    assert re.search(r'class: "title", tabindex: "-1"', APP)
 
 
 def test_zeros_in_code_have_a_slash() -> None:

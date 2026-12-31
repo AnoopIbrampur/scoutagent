@@ -160,7 +160,7 @@ const fit = (p) => [
     : note("No standout numbers to lead with yet."),
   heading("Best-fit destinations"),
   el("ol", { class: "rows" }, p.fits.map(([school, conference, score, reason]) => el("li", {},
-    el("p", { class: "what" }, school, el("span", { class: "side" }, ` · ${conference} · fit ${score}`)),
+    el("p", { class: "what" }, school, el("span", { class: "side" }, ` · ${conference} · fit\u00a0${score}`)),
     el("p", { class: "detail" }, reason)))),
   note("Fit is 60% need at his position (senior minutes opening up, and whether he projects above their best returning player) and 40% style (how closely their play-type mix matches his). These programs are made up."),
 ];

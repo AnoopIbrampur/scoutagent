@@ -36,11 +36,13 @@ body {
   padding: 0 max(var(--edge), env(safe-area-inset-right)) 2rem max(var(--edge), env(safe-area-inset-left));
 }
 a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+/* Hover styles are only for a mouse. On a phone they would stick to whatever was touched last. */
+@media (hover: hover) { a:hover { text-decoration: underline; } }
 ul, ol { list-style: none; padding: 0; }
 button, input { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--accent-fill); outline-offset: 2px; }
+.title:focus { outline: none; } /* Tab never stops here. The page moves focus to a player's name when he opens, so screen readers start there. */
 [hidden] { display: none !important; }
 
 h1, h2, .title { font-family: var(--display); }
@@ -84,7 +86,7 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 #pills { display: contents; }
 .pill, .quiet { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 var(--inset); border-radius: 99rem; font-size: .875rem; font-weight: var(--small); white-space: nowrap; }
 .pill { background: var(--fill); color: var(--text); }
-.pill:hover { text-decoration: none; background: color-mix(in srgb, var(--text) 10%, transparent); }
+@media (hover: hover) { .pill:hover { text-decoration: none; background: color-mix(in srgb, var(--text) 10%, transparent); } }
 .pill[aria-pressed="true"] { background: var(--accent-fill); color: #fff; }
 .quiet { color: var(--accent); }
 @media (pointer: coarse) { .pill, .quiet { min-height: 2.75rem; } }
@@ -152,10 +154,10 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 #shortlist a:focus-visible { outline-offset: -3px; } /* inside, because the list would clip it */
 #shortlist li + li a::before { content: ""; position: absolute; inset: 0 var(--inset) auto; border-top: 1px solid var(--line); } /* starts where the text does */
 @media (min-width: 900px) { #shortlist :is(li:has([aria-current]), li:has([aria-current]) + li) a::before { display: none; } }
-#shortlist a:hover { background: var(--fill); }
+@media (hover: hover) { #shortlist a:hover { background: var(--fill); } #shortlist a:hover :is(.sub, .num.t) { color: var(--text); } }
 #shortlist a:active { background: color-mix(in srgb, var(--text) 12%, transparent); }
 #shortlist a[aria-current] { background: color-mix(in srgb, var(--accent) var(--picked), var(--page)); }
-#shortlist a:is(:hover, :active, [aria-current]) :is(.sub, .num.t) { color: var(--text); } /* gray would be too faint on these */
+#shortlist a:is(:active, [aria-current]) :is(.sub, .num.t) { color: var(--text); } /* gray would be too faint on these */
 #shortlist .chip { justify-self: start; }
 .who { min-width: 0; }
 .name, .sub { display: block; overflow-wrap: anywhere; }
@@ -226,8 +228,8 @@ footer p { max-width: 68ch; }
   }
   .back:hover { text-decoration: none; }
   .back:focus-visible { outline-offset: -3px; }
-  #shortlist a[aria-current]:not(:hover, :active) { background: none; } /* no player is on screen beside it */
-  #shortlist a[aria-current]:not(:hover, :active) :is(.sub, .num.t) { color: var(--second); }
+  #shortlist a[aria-current]:not(:active) { background: none; } /* no player is on screen beside it */
+  #shortlist a[aria-current]:not(:active) :is(.sub, .num.t) { color: var(--second); }
   /* One idea per line, so new ideas never change the height. Results get the space after a search. */
   .examples { display: grid; justify-items: start; }
   .searched .examples { display: none; }
@@ -239,9 +241,7 @@ footer p { max-width: 68ch; }
   .columns span:nth-child(3), .meter .num { text-align: right; }
   .meter { grid-template-columns: 1fr; }
   .chart li { grid-template-columns: minmax(0, 1fr) 6.5rem 1.5rem; gap: .5rem; font-size: .8125rem; min-height: 2.125rem; line-height: 1.25; }
-  .tiles.five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .tiles.five > div { grid-column: span 2; }
-  .tiles.five > div:nth-child(n + 4) { grid-column: span 3; }
+  .tiles.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .segmented { width: 100%; }
   .segmented button { padding: 0; font-size: .8125rem; }
   th, td { padding-left: .5rem; }
