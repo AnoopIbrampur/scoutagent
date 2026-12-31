@@ -74,7 +74,7 @@ def test_every_file_link_carries_the_same_version(site) -> None:
     pages = {p.name: p.read_text() for p in (site / "site").glob("*.html")}
     links = [link for text in pages.values() for link in re.findall(r'(?:href|src)="((?!https?:|data:|#)[^"]+\.(?:css|js|json)[^"]*)"', text)]
     links += re.findall(r'from "\./([^"]+)"', (site / "site/app.js").read_text())
-    assert len(links) == 6 and len({link.partition("?v=")[2] for link in links}) == 1 and all("?v=" in link for link in links)
+    assert len(links) == 7 and len({link.partition("?v=")[2] for link in links}) == 1 and all("?v=" in link for link in links)
     assert all((site / "site" / link.partition("?")[0]).is_file() for link in links)
     assert "fetch(path + version)" in (site / "site/app.js").read_text()
 
@@ -89,7 +89,7 @@ def test_the_version_changes_with_any_file(tmp_path) -> None:
 
 # --------------------------------------------------------------------------- the real-player test page
 def test_the_real_player_page_shows_the_committed_result(site) -> None:
-    page = html.unescape((site / "site/real-players.html").read_text())
+    page = re.sub("</?code>", "", html.unescape((site / "site/real-players.html").read_text()))
     r = read(real_page.RESULT)
     main, quarter = real_page.by_score(r, real_page.MAIN), real_page.by_score(r, real_page.QUARTER)
     assert "{{" not in page and "did not beat points per game" in page and "860 real players" in page
@@ -137,7 +137,7 @@ def real_names_in(folder, names: set[str]) -> dict[str, set[str]]:
     """File -> the real names in it. Compares runs of 2 to 5 words, so it is quick over many files."""
     found = {}
     for f in folder.rglob("*"):
-        if f.is_file():
+        if f.is_file() and f.suffix != ".png":  # pictures are drawn from the made-up players: scripts/previews.py
             words = re.findall(r"[^\W_][\w'’.-]*", html.unescape(f.read_text()))
             runs = {" ".join(words[i:i + n]).rstrip(".,'’-") for n in range(2, 6) for i in range(len(words) - n + 1)}
             if hit := runs & names:

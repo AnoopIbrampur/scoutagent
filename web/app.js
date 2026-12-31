@@ -245,7 +245,7 @@ function drawShortlist(state, results) {
       onpointerenter: () => playerPage(r.id).catch(() => {}),
     },
     el("span", { class: "who" }, el("span", { class: "name" }, r.name),
-      el("span", { class: "sub" }, `${r.division} ${r.position} · ${r.height} · ${r.school}`)),
+      el("span", { class: "sub" }, `${r.division} ${r.position} · ${r.height}`, el("span", { class: "dot" }, " · "), el("span", { class: "school" }, r.school))),
     chip(r.call, CALL_TONE[r.call]),
     el("span", { class: "meter" }, el("span", { class: "num" }, r.u_text),
       el("span", { class: "track", "aria-hidden": "true" }, el("span", { class: "bar", style: { "--pct": `${r.u}%` } }))),

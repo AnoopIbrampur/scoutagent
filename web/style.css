@@ -14,7 +14,7 @@
   /* Every gray leans the same slight blue, including the see-through ones and the shadows. */
   --fill: rgb(29 29 31 / .05); --line: rgb(29 29 31 / .14); --bar-glass: rgb(255 255 255 / .86); --shadow: 29 29 31;
   --accent: #0066cc; --accent-fill: #0071e3; --good: #1a7435; --warn: #a04a00; --bar: #0071e3; --context: #6e6e73;
-  --tint: 8%; /* how much color sits behind colored words: low enough that they stay easy to read */
+  --picked: 10%; --tint: 8%; /* how much color sits behind colored words: low enough that they stay easy to read */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
   --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
   --settle: cubic-bezier(.32, .72, 0, 1); /* no overshoot: nothing here is thrown */
@@ -23,7 +23,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --text: #f5f5f7; --second: #a1a1a6; --page: #000; --surface: #1c1c1e; --raised: #48484a;
-    --fill: rgb(245 245 247 / .09); --line: rgb(245 245 247 / .18); --bar-glass: rgb(28 28 30 / .86); --shadow: 0 0 0; --tint: 15%;
+    --fill: rgb(245 245 247 / .09); --line: rgb(245 245 247 / .18); --bar-glass: rgb(28 28 30 / .86); --shadow: 0 0 0; --picked: 20%; --tint: 15%;
     --accent: #409cff; --accent-fill: #0071e3; --good: #30d158; --warn: #ff9f0a; --bar: #0a84ff; --context: #6e6e73;
   }
 }
@@ -142,23 +142,27 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .split.alone { grid-template-columns: minmax(0, 1fr); }
 .split.alone #shortlist { display: none; }
 #shortlist {
-  --reach: .75rem; /* the highlight goes this far past the text, and the list's own box makes room for it */
   position: sticky; top: calc(var(--bar-height) + .5rem); max-height: calc(100dvh - var(--bar-height) - 1.25rem); overflow: hidden auto;
-  margin-inline: calc(-1 * var(--reach)); padding: 0 var(--reach) .5rem; scrollbar-width: thin;
+  padding-bottom: .5rem; scrollbar-width: thin;
 }
-.columns, #shortlist a { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 5.75rem 2.75rem; gap: .75rem; align-items: center; }
+.columns, #shortlist a { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 5.75rem 2.75rem; gap: .75rem; align-items: center; padding-inline: var(--inset); }
 .columns { font-size: .75rem; font-weight: var(--small); color: var(--second); padding-block: .5rem .375rem; }
 .columns span:last-child, .num.t { text-align: right; }
-#shortlist a { color: inherit; min-height: 3.5rem; margin-inline: calc(-1 * var(--reach)); padding: .4375rem var(--reach); border-radius: .75rem; text-decoration: none; }
+#shortlist a { position: relative; color: inherit; min-height: 3.5rem; padding-block: .4375rem; border-radius: .875rem; text-decoration: none; }
 #shortlist a:focus-visible { outline-offset: -3px; } /* inside, because the list would clip it */
-#shortlist li + li { border-top: 1px solid var(--line); }
+#shortlist li + li a::before { content: ""; position: absolute; inset: 0 var(--inset) auto; border-top: 1px solid var(--line); } /* starts where the text does */
+@media (min-width: 900px) { #shortlist :is(li:has([aria-current]), li:has([aria-current]) + li) a::before { display: none; } }
 #shortlist a:hover { background: var(--fill); }
 #shortlist a:active { background: color-mix(in srgb, var(--text) 12%, transparent); }
-#shortlist a[aria-current] { background: color-mix(in srgb, var(--accent) 10%, var(--page)); }
+#shortlist a[aria-current] { background: color-mix(in srgb, var(--accent) var(--picked), var(--page)); }
 #shortlist a:is(:hover, :active, [aria-current]) :is(.sub, .num.t) { color: var(--text); } /* gray would be too faint on these */
 #shortlist .chip { justify-self: start; }
 .who { min-width: 0; }
 .name, .sub { display: block; overflow-wrap: anywhere; }
+@media (max-width: 480px), (min-width: 900px) and (max-width: 1199px) { /* narrow list: the school gets its own line in every row */
+  .sub .dot { display: none; }
+  .school { display: block; }
+}
 .name { font-weight: 600; line-height: 1.3; }
 .sub { font-size: .8125rem; font-weight: var(--small); line-height: 1.35; color: var(--second); }
 .meter { display: grid; grid-template-columns: 2.25rem 1fr; gap: .375rem; align-items: center; }
@@ -208,6 +212,9 @@ footer p { max-width: 68ch; }
 @media (max-width: 899px) {
   .split { grid-template-columns: minmax(0, 1fr); }
   #shortlist { position: static; max-height: none; overflow: visible; }
+  .columns, #shortlist a { padding-inline: 0; }
+  #shortlist li + li a::before { display: block; inset-inline: 0; }
+  #shortlist a { border-radius: 0; }
   #detail { display: none; }
   .split.alone #detail, .reading #detail { display: block; }
   .reading :is(.hero, .searchbar, .examples, #summary, #shortlist, footer) { display: none; }
@@ -298,10 +305,10 @@ footer p { max-width: 68ch; }
   .axis > span:not(.ends) { display: none; }
   /* Each score becomes a small block: its name, then one line per number. */
   .article thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .article :is(table, tbody, tr, tbody th, td) { display: block; }
+  .article :is(table, tbody, tr, th) { display: block; }
   .article tbody tr { padding-block: .625rem; }
   .article tbody tr:first-child { border-top: 0; }
   .article tbody th { padding: 0 0 .125rem; font-size: .9375rem; font-weight: 600; }
-  .article td { display: flex; justify-content: space-between; gap: 1rem; padding: .125rem 0; }
+  .article td { display: flex; justify-content: space-between; gap: 1rem; padding: .125rem 0; text-align: left; }
   .article td::before { content: attr(data-label); color: var(--second); }
 }
