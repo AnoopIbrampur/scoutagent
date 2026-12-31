@@ -194,10 +194,10 @@ function synergy(p, { synergyColumns }) {
     const plays = table.startsWith("playtypes"), columns = COLUMN_GROUPS.find(([name]) => name === group)[1];
     const at = columns.map((c) => synergyColumns.indexOf(c));
     for (const b of picks) b.setAttribute("aria-pressed", String(b.textContent === group));
-    box.replaceChildren(el("table", {},
+    box.replaceChildren(el("table", { class: "stack" },
       el("thead", {}, el("tr", {}, [plays ? "Play type" : "Situation", ...columns].map((c) => el("th", { scope: "col" }, c)))),
       el("tbody", {}, p.synergy.tables[table].map(([first, ...cells]) =>
-        el("tr", {}, el("th", { scope: "row" }, first.replace("Miscellaneous", "Misc.")), at.map((i) => el("td", {}, cells[i])))))));
+        el("tr", {}, el("th", { scope: "row" }, first.replace("Miscellaneous", "Misc.")), at.map((i, n) => el("td", { "data-label": columns[n] }, cells[i])))))));
     about.textContent = "The same stats as a Synergy Player Details export, grouped to fit, with made-up numbers. Ranks are percentiles across all players. A dash means fewer than 10 possessions."
       + (plays ? " The play-type layout is assumed until a real play-type export confirms it." : "");
   }
