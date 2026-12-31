@@ -20,9 +20,9 @@ QUARTER = "Rotation players in the top quarter"
 SECOND = "Second question: what is left once pre-move minutes are known"
 LABELS = {  # every score in the result, in table order
     "points_pg": "Points per game",
-    "pre_minutes_share": "Share of his team's minutes",
+    "pre_minutes_share": "Share of his team’s minutes",
     "refitted": "Refitted score",
-    "shipped": "This demo's score, box-score part",
+    "shipped": "This demo’s score, box-score part",
     "no_conference": "The same, without the conference adjustment",
     "box_bpm": "Box plus-minus (box_bpm)",
 }
@@ -70,16 +70,16 @@ def values(result: dict[str, Any]) -> dict[str, str]:
     tiles = "\n".join(
         f"      <div><dt>{label}</dt><dd>{percent(quarter[s]['rate'])}</dd></div>"
         for s, label in (("all moves up", "Everyone"), ("points_pg", "Points per game"),
-                         ("refitted", "Refitted score"), ("shipped", "This demo's score")))
+                         ("refitted", "Refitted score"), ("shipped", "This demo’s score")))
 
     def difference(r: dict[str, Any]) -> str:
         return "–" if r["edge"] is None else f"{signed(r['edge'])} [{signed(r['edge_low'])}, {signed(r['edge_high'])}]"
 
     table = "\n".join(
-        f'          <tr><th scope="row">{html.escape(label)}</th>'
-        f"<td>{main[s]['measure']:.3f} [{signed(main[s]['low']).lstrip('+')}, {main[s]['high']:.3f}]</td>"
-        f"<td>{difference(main[s])}</td>"
-        f"<td>{percent(quarter[s]['rate'])} [{100 * quarter[s]['low']:.0f}, {100 * quarter[s]['high']:.0f}]</td></tr>"
+        f'          <tr><th scope="row">{html.escape(label).replace("box_bpm", "<code>box_bpm</code>")}</th>'
+        f"<td data-label=\"Rank correlation\">{main[s]['measure']:.3f} [{signed(main[s]['low']).lstrip('+')}, {main[s]['high']:.3f}]</td>"
+        f"<td data-label=\"Difference\">{difference(main[s])}</td>"
+        f"<td data-label=\"Became rotation players\">{percent(quarter[s]['rate'])} [{100 * quarter[s]['low']:.0f}, {100 * quarter[s]['high']:.0f}]</td></tr>"
         for s, label in LABELS.items())
     extra, ppg = second["refitted"], second["points_pg"]
     return {
