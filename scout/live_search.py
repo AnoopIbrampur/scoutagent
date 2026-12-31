@@ -162,6 +162,53 @@ class Query:
         return out
 
 
+PEOPLE = {"PG": "point guards", "SG": "shooting guards", "SF": "small forwards", "PF": "power forwards", "C": "centers",
+          "PG SG": "guards", "SG SF": "wings", "SF PF": "forwards", "PF C": "bigs", "PG SG SF": "guards and wings", "SG SF PF": "wings and forwards", "SF PF C": "forwards and bigs"}
+CAN = {"passing": "pass", "shooting": "shoot", "scoring": "score", "rebounding": "rebound", "defense": "defend",
+       "rim_protection": "protect the rim", "efficiency": "score efficiently", "ball_security": "take care of the ball"}
+FROM = {"three_pct": "from three", "ft_pct": "from the line", "fg_pct": "from the field"}
+
+
+def _and(words: list[str]) -> str:
+    return " and ".join([", ".join(words[:-1]), words[-1]] if len(words) > 1 else words)
+
+
+def _amounts(q: Query, percent: bool) -> list[str]:
+    """"15+ points", "under 3 turnovers", "38%+ from three", in the order they were asked for."""
+    out, limits = [], [x for x in q.limits if (x[0] in PERCENTS) == percent]
+    for i, (column, op, value) in enumerate(limits):
+        n, what = f"{value:g}" + "%" * percent, FROM[column] if percent else STATS[column][0]
+        if op == "<=" and i and limits[i - 1][:2] == (column, ">="):
+            out[-1] = f"{limits[i - 1][2]:g} to {n} {what}"
+        else:
+            out.append({">=": f"{n}+ {what}", ">": f"over {n} {what}", "<=": f"at most {n} {what}", "<": f"under {n} {what}"}[op])
+    return out
+
+
+def headline(q: Query) -> str:
+    """What the search asked for, as the heading over its results: "Freshman wings who can shoot"."""
+    if q.name:
+        return f"Players named “{q.name}”"
+    people = PEOPLE.get(" ".join(q.positions)) or _and([PEOPLE[p] for p in q.positions])
+    years = [y.lower() for y in q.years]
+    if years and not people and not q.role:
+        years = [{"freshman": "freshmen"}.get(y, y + "s") for y in years]
+    elif not people:
+        people = "players"
+    leagues = [("" if c in ("america-east", "cusa") else "the ") + CONFERENCES[c][0] for c in q.conferences]
+    skills = [s for s in q.skills if s != "scoring" or "efficiency" not in q.skills]
+    low, high = (inches_to_str(h) if h else "" for h in (q.height_min, q.height_max))
+    counts, shares = _amounts(q, False), _amounts(q, True)
+    parts = [{"starter": "starting", "bench": "bench"}.get(q.role or ""), _and(years) if years else "", people,
+             f"{low} to {high}" if low and high else f"{low} or taller" if low else f"{high} or shorter" if high else "",
+             f"at {q.school}" if q.school else "", f"in {_and(leagues)}" if leagues else "",
+             {"smaller": "from smaller conferences", "low": "from the weakest conferences", "power": "from the power conferences"}.get(q.level or ""),
+             f"on {q.team} teams" if q.team else "", f"who can {_and([CAN[s] for s in skills])}" if skills else "",
+             f"with {_and(counts)}" if counts else "", f"shooting {_and(shares)}" if shares else "", "heating up lately" if q.lately else ""]
+    text = " ".join(p for p in parts if p)
+    return text[0].upper() + text[1:]
+
+
 def _op(m: re.Match, column: str) -> str:
     """">=" unless he said otherwise. A bare number of turnovers is a maximum."""
     g = m.groupdict()

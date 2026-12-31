@@ -20,7 +20,7 @@ import pandas as pd
 
 from scout import live, watchlist
 from scout.config import SCORING_CONFIG
-from scout.live_search import CONFERENCES, POWER, parse, search
+from scout.live_search import headline, CONFERENCES, POWER, parse, search
 from scout.query_parser import inches_to_str
 from scout.sportsdataverse import MIN_MINUTES
 
@@ -268,12 +268,12 @@ def search_page(board: Board, text: str = "", sort: str = "Best for this search"
     text = text.strip()
     q = parse(text or START, board.players)
     out: dict[str, Any] = {"facts": q.chips() if text else [], "unused": q.unused if text else [], "rows": [], "total": 0, "warning": None,
-                           "title": "Players" if text else "Top scorers outside the power conferences"}
+                           "title": headline(q) if text else "Top scorers outside the power conferences"}
     if q.lower_divisions:
         out["warning"] = (f"This data only covers D1, so nobody from {' or '.join(q.lower_divisions)} is here. "
                           "These are D1 players who match the rest.")
     if text and not q.understood():
-        return out | {"empty": ["That search didn't match anything here",
+        return out | {"title": None, "empty": ["That search didn't match anything here",
                                 "Try a position, a height, a class, a school or conference, a number like “12+ points” or “38% from three”, or a player's name."]}
     rows, hidden = search(board.players, q, small=small)
     if recent:

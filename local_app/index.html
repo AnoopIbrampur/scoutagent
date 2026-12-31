@@ -39,7 +39,6 @@
 
 <main>
   <div class="asked">
-    <section id="summary" aria-live="polite"></section>
     <nav class="examples" id="ideas" aria-label="Example searches"></nav>
     <div class="source">
       <p id="about"></p>
@@ -47,22 +46,28 @@
     </div>
   </div>
   <div id="notices"></div>
+  <section id="found" aria-live="polite">
+    <div class="list-head" id="head"></div>
+    <div id="summary"></div>
+  </section>
+  <div id="tools" hidden>
+    <form class="controls" id="sorting" hidden>
+      <label class="choose"><span>Sort by</span> <span class="menu"><select id="sort"></select></span></label>
+      <label class="check"><input type="checkbox" id="small"> <span id="small-label">Include small samples</span></label>
+      <label class="check"><input type="checkbox" id="recent"> <span id="recent-label">Played lately</span></label>
+    </form>
+    <div class="controls" id="nights" hidden>
+      <div class="picks" role="group" aria-label="Games from">
+        <button type="button" class="pick" data-days="1">Last day</button><button type="button" class="pick" data-days="3">Last 3 days</button><button type="button" class="pick" data-days="7">Last 7 days</button>
+      </div>
+      <div class="picks" role="group" aria-label="Players from">
+        <button type="button" class="pick" data-all="">Smaller conferences</button><button type="button" class="pick" data-all="1">Everywhere</button>
+      </div>
+    </div>
+    <div id="key"></div>
+  </div>
   <div class="split" id="split" hidden>
     <section id="shortlist" aria-label="Players">
-      <div class="list-head" id="head"></div>
-      <form class="controls" id="sorting" hidden>
-        <label class="choose"><span>Sort by</span> <span class="menu"><select id="sort"></select></span></label>
-        <label class="check"><input type="checkbox" id="small"> <span id="small-label">Include small samples</span></label>
-        <label class="check"><input type="checkbox" id="recent"> <span id="recent-label">Played lately</span></label>
-      </form>
-      <div class="controls" id="nights" hidden>
-        <div class="picks" role="group" aria-label="Games from">
-          <button type="button" class="pick" data-days="1">Last day</button><button type="button" class="pick" data-days="3">Last 3 days</button><button type="button" class="pick" data-days="7">Last 7 days</button>
-        </div>
-        <div class="picks" role="group" aria-label="Players from">
-          <button type="button" class="pick" data-all="">Smaller conferences</button><button type="button" class="pick" data-all="1">Everywhere</button>
-        </div>
-      </div>
       <div id="rows"></div>
       <button type="button" class="outline" id="more" hidden>Show 50 more</button>
     </section>

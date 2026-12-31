@@ -194,6 +194,15 @@ def test_the_page_opens_the_way_it_will_stay() -> None:
     assert all(len(e["label"]) <= 30 for e in json.loads((WEB / "examples.json").read_text()))  # fits the smallest phone
 
 
+def test_a_search_changes_nothing_above_the_results() -> None:
+    """The headline, search box and ideas look the same before and after a search. Only a player on a phone covers them."""
+    local = (PROJECT_ROOT / "local_app/local.css").read_text()
+    assert "searched" not in CSS + local + APP
+    hides = re.findall(r"\.reading[^{}\n]*(?:\.top|\.intro|\.asked|\.searchbar)[^{}\n]*\{[^}]*\}", CSS + local)
+    phone = CSS[CSS.index("@media (max-width: 899px)"):]
+    assert len(hides) == 1 and hides[0] in phone
+
+
 def test_every_synergy_column_is_in_one_group() -> None:
     block = APP[APP.index("const COLUMN_GROUPS"):APP.index("/** Curly")]
     groups = [re.findall(r'"([^"]+)"', g) for g in re.findall(r'\["[^"\[]+", (\[[^\]]+\])\]', block)]

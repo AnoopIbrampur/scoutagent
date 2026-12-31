@@ -26,7 +26,7 @@
   --display: "Big Shoulders", "Big Shoulders stand-in", "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --gutter: max(1.25rem, calc((100% - 77.5rem) / 2));
   --settle: cubic-bezier(.32, .72, 0, 1); /* no overshoot: nothing here is thrown */
-  --columns: minmax(0, 12fr) minmax(0, 13fr); --bar-height: 4rem; --inset: .75rem; --radius: .375rem; --small: 500; /* small letters are never thin */
+  --columns: minmax(0, 12fr) minmax(0, 13fr); --inset: .75rem; --radius: .375rem; --small: 500; /* small letters are never thin */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -93,21 +93,8 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .primary, .pick, .tabs button { transition: transform .1s ease-out; }
 .primary:active, .pick:active { transform: scale(.97); }
 
-/* With results on the page, the top folds into one bar that stays put. */
-.searched .top { position: sticky; top: 0; z-index: 10; grid-template: "brand form links" var(--bar-height) / auto minmax(0, 1fr) auto; }
-.searched .top::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-bottom: 1px solid var(--line); background: var(--bar-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
-}
-.searched .intro { display: none; }
-.searched .searchbar { padding: .125rem; }
-.searched .searchbar input { height: 2.25rem; font-size: 1rem; } .searched .ghost { font-size: 1rem; }
-.searched .primary { min-height: 2.25rem; padding: 0 1rem; }
-.searched #detail .primary { min-height: 2.75rem; }
-
 .examples { display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-items: center; padding-block: .625rem .25rem; font-size: .9375rem; }
 #pills { display: contents; }
-.searched:not(.empty) .examples { display: none; } /* results get the space after a search */
 .idea, .quiet { display: inline-flex; align-items: center; min-height: 2.25rem; white-space: nowrap; }
 .quiet { color: var(--text); padding: 0; }
 
@@ -133,21 +120,18 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .ticks span { width: 0; display: flex; justify-content: center; }
 
 /* ------------------------------------------------------------ what the search understood */
-.searched .asked { display: grid; grid-template-columns: var(--columns); gap: .25rem 3rem; align-items: start; padding-top: 1.125rem; }
-.searched .demo-note { margin: 0; font-size: .8125rem; grid-area: 1 / 2; }
-.searched.loading .demo-note { visibility: hidden; } /* its place depends on the lines above it */
 .facts { display: flex; flex-wrap: wrap; gap: .125rem 1.25rem; line-height: 1.4; }
 .facts dt { color: var(--second); display: inline; } .facts dd { display: inline; font-weight: 600; }
-#summary > .note { margin-top: .25rem; }
+#summary:not(:empty) { padding-bottom: .75rem; } #summary > .note { margin-top: .25rem; }
 .message { padding-block: 1.5rem .5rem; } .message .note { margin-top: .375rem; font-size: 1rem; font-weight: 400; }
 
 /* ------------------------------------------------------------ the list */
-.split { margin-top: 1.75rem; }
-.searched .split { display: grid; grid-template-columns: var(--columns); gap: 3rem; align-items: start; margin-top: 1.25rem; }
+#found { margin-top: 1.75rem; } /* everything above this stays put, whatever is searched or opened */
+.reading .split { display: grid; grid-template-columns: var(--columns); gap: 3rem; align-items: start; }
 #shortlist { container: list / inline-size; }
-.searched #shortlist { position: sticky; top: calc(var(--bar-height) + 1rem); max-height: calc(100dvh - var(--bar-height) - 1.5rem); overflow: hidden auto; scrollbar-width: thin; padding-bottom: .5rem; }
+.reading #shortlist { position: sticky; top: .75rem; max-height: calc(100dvh - 1.5rem); overflow: hidden auto; scrollbar-width: thin; padding-bottom: .5rem; }
 .list-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .375rem .75rem; padding-bottom: .75rem; }
-.list-head .key { flex-basis: 100%; }
+#tools .key { padding-bottom: .75rem; }
 #shortlist li { border-top: 1px solid var(--line); }
 #shortlist li:last-child { border-bottom: 1px solid var(--line); }
 .columns, #shortlist a { display: grid; column-gap: 1rem; align-items: center; }
@@ -181,15 +165,15 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 @media (hover: hover) { #shortlist a:hover .name { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; } }
 #shortlist a:active { background: var(--fill); } #shortlist a:active :is(.sub, .rank, .at) { color: var(--text); }
 @media (min-width: 900px) {
-  .searched :is(.columns, #shortlist a) { padding-inline: var(--inset); }
+  .reading :is(.columns, #shortlist a) { padding-inline: var(--inset); }
   #shortlist a[aria-current] { --back: color-mix(in srgb, var(--accent) var(--picked), var(--page)); background: var(--back); }
   #shortlist a[aria-current] :is(.sub, .rank, .at, .call) { color: var(--text); } /* gray and green would be too faint on blue */
   #shortlist a[aria-current] .dot.hollow { border-color: var(--text); }
 }
 
 /* ------------------------------------------------------------ one player */
-#detail { container: player / inline-size; min-width: 0; scroll-margin-top: 5rem; }
-.back { display: none; }
+#detail { container: player / inline-size; min-width: 0; scroll-margin-top: .75rem; }
+.back { float: right; display: inline-flex; align-items: center; min-height: 1.875rem; margin: -.375rem 0 0 1rem; font-size: .9375rem; } .back .to { display: none; }
 .place { font-size: .875rem; font-weight: var(--small); color: var(--second); margin-bottom: .25rem; }
 .meta { color: var(--second); margin-top: .375rem; }
 .stats { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; gap: .75rem 1rem; margin-top: 1.25rem; padding-block: .75rem; border-block: 1px solid var(--line); }
@@ -261,19 +245,14 @@ footer p { max-width: 74ch; }
 
 /* ------------------------------------------------------------ phones: the player is his own screen */
 @media (max-width: 899px) {
-  .searched .split { grid-template-columns: minmax(0, 1fr); }
-  .searched #shortlist { position: static; max-height: none; overflow: visible; }
-  .searched .top { grid-template: "brand links" 2.75rem "form form" auto / auto minmax(0, 1fr); top: -2.5rem; padding-bottom: .5rem; } /* only the search box stays on screen */
-  .searched .top:has(p a:focus-visible, nav a:focus-visible) { top: 0; } /* unless Tab is on the row above it */
-  .searched .searchbar input, .searched .primary { height: 2.75rem; min-height: 2.75rem; }
+  .reading .split { grid-template-columns: minmax(0, 1fr); }
   #detail { display: none; }
   .reading #detail { display: block; }
-  .reading :is(.top, .examples, .asked, #shortlist, footer) { display: none; }
-  .searched .asked { grid-template-columns: minmax(0, 1fr); padding-top: .75rem; } .searched .demo-note { grid-area: auto; }
-  .reading .split { margin-top: 0; }
+  .reading :is(.top, .asked, #found, #tools, #shortlist, footer) { display: none; }
   .reading #detail { padding-bottom: 3rem; }
+  .back .to { display: inline; } .back .shut { display: none; }
   .back {
-    display: flex; align-items: center; min-height: 2.875rem; position: sticky; top: 0; z-index: 5; margin: 0 -1.25rem 1.25rem; padding: env(safe-area-inset-top) 1.25rem 0;
+    float: none; display: flex; align-items: center; min-height: 2.875rem; position: sticky; top: 0; z-index: 5; margin: 0 -1.25rem 1.25rem; padding: env(safe-area-inset-top) 1.25rem 0;
     font-size: 1.0625rem; white-space: nowrap; background: var(--bar-glass); border-bottom: 1px solid var(--line); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
   }
   .back:hover { text-decoration: none; }
@@ -331,8 +310,8 @@ footer p { max-width: 74ch; }
 }
 @media (max-width: 17em) { .top { column-gap: .75rem; } .links { font-size: .8125rem; } .idea { white-space: normal; } } /* so the link stays on one line */
 @media (max-width: 15.4em) {
-  .top, .searched .top { position: relative; top: auto; grid-template: "brand" auto "links" auto "intro" auto "form" auto / minmax(0, 1fr); }
-  .links { justify-self: start; font-size: .9375rem; } .searchbar, .searched .searchbar { flex-wrap: wrap; } .searchbar :is(input, .typing, .primary) { flex: 1 0 100%; }
+  .top { grid-template: "brand" auto "links" auto "intro" auto "form" auto / minmax(0, 1fr); }
+  .links { justify-self: start; font-size: .9375rem; } .searchbar { flex-wrap: wrap; } .searchbar :is(input, .typing, .primary) { flex: 1 0 100%; }
   h1 { font-size: min(2.25rem, 20vw); } .examples { row-gap: .5rem; } footer { font-size: .75rem; overflow-wrap: break-word; }
 }
 
@@ -342,7 +321,7 @@ footer p { max-width: 74ch; }
   .primary:active, .pick:active, .tabs button:active { transform: none; opacity: .7; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .searched .top::before, .back { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .back { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) { :root { --second: var(--text); --context: var(--text); --line: currentColor; } }
 @media (forced-colors: active) { .tabs button:not([aria-selected="true"]) { border-color: Canvas; } } /* high contrast would color the see-through lines too */

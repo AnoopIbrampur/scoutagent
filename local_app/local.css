@@ -10,7 +10,6 @@
 #count { font-variant-numeric: tabular-nums; }
 .source { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font-size: .875rem; font-weight: var(--small); color: var(--second); }
 .source .quiet { font-weight: var(--small); min-height: 2rem; } #said:not(:empty) { margin-left: .75rem; }
-.searched .source { grid-area: 1 / 2; font-size: .8125rem; } .searched #summary:empty ~ .source { grid-area: 1 / 1 / auto / -1; }
 .loading :is(.source, .links) { visibility: hidden; } /* their widths depend on what arrives */
 button:disabled { color: var(--second); cursor: default; text-decoration: none; }
 .notice { max-width: 74ch; margin-top: .75rem; padding-left: .75rem; border-left: .1875rem solid var(--warn); font-size: .9375rem; }
@@ -31,7 +30,7 @@ select { font: inherit; color: var(--text); background: var(--page); -webkit-app
 #more { margin: 1rem 0 .25rem; }
 
 /* ------------------------------------------------------------ the list */
-#shortlist #head a { display: inline; padding: 0; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+#head a { display: inline; padding: 0; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .list-head { gap: .25rem .75rem; } .list-head .note + .note { flex-basis: 100%; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 2.75rem; }
 .nights .row { grid-template-columns: minmax(0, 1fr); }
@@ -63,7 +62,7 @@ select { font: inherit; color: var(--text); background: var(--page); -webkit-app
   .extra { display: block; } .one { grid-area: one; } .two { grid-area: two; } .three { grid-area: three; } .columns .extra { font-size: .75rem; }
 }
 @media (min-width: 900px) {
-  .searched .row:has(a[aria-current]) { background: color-mix(in srgb, var(--accent) var(--picked), var(--page)); }
+  .reading .row:has(a[aria-current]) { background: color-mix(in srgb, var(--accent) var(--picked), var(--page)); }
   #shortlist .row a[aria-current] :is(.call, .line, .none) { color: var(--text); }
 }
 
@@ -95,7 +94,7 @@ th .side { display: block; font-weight: var(--small); }
 #tray .quiet { min-height: 2.75rem; }
 .picking footer { padding-bottom: 6.5rem; }
 .picking main :is(a, button, input, textarea, select) { scroll-margin-bottom: 5rem; }
-.picking.searched #shortlist { max-height: calc(100dvh - var(--bar-height) - 5.5rem); }
+.picking.reading #shortlist { max-height: calc(100dvh - 5.5rem); }
 
 /* ------------------------------------------------------------ how to read this */
 summary { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .9375rem; font-weight: 600; color: var(--text); cursor: pointer; }
@@ -107,11 +106,9 @@ summary::before { content: ""; width: .4375rem; height: .4375rem; margin-right: 
 
 @media (pointer: coarse) { .controls label, select, .source .quiet { min-height: 2.75rem; } }
 @media (max-width: 899px) {
-  .searched .source { grid-area: auto; }
   .idea:nth-child(n+4) { display: none; } /* three ideas are enough on a small screen */
   .reading :is(#tray, #notices) { display: none; }
   .names { display: none; } .short { display: inline; }
-  .picking.searched #shortlist { max-height: none; }
   .links { gap: 1.125rem; }
   #how { grid-template-columns: minmax(0, 1fr); gap: 0; } #how dd + dt { margin-top: .75rem; }
 }
@@ -123,13 +120,11 @@ summary::before { content: ""; width: .4375rem; height: .4375rem; margin-right: 
 
 /* Someone who has set larger text in the browser. In a media query, em is that setting, so these leave normal text alone. */
 @media (min-width: 900px) and (max-width: 56em) {
-  .searched { --bar-height: 6.5rem; }
-  .searched .top { grid-template: "brand links" 3rem "form form" 3rem / auto minmax(0, 1fr); row-gap: 0; }
   .facts div, .controls label { white-space: normal; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .title { font-size: 2.25rem; }
 }
 @media (max-width: 35em) { .links [data-view="search"] { display: none; } }
 @media (max-width: 19em) {
-  .top, .searched .top { position: static; grid-template: "brand" auto "links" auto "intro" auto "form" auto / minmax(0, 1fr); }
+  .top { grid-template: "brand" auto "links" auto "intro" auto "form" auto / minmax(0, 1fr); }
   .links { justify-self: start; flex-wrap: wrap; } .facts div, .controls label, .idea { white-space: normal; }
   .choose { flex-wrap: wrap; } .menu, select { max-width: 100%; } .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .title { font-size: 2.25rem; }
   .tabs { display: flex; flex-wrap: wrap; } .tabs button { padding-inline: .5rem; }

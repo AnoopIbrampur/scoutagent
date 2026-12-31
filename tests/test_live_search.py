@@ -7,7 +7,7 @@ import pytest
 
 from scout.live import COMPARED
 from scout.live_page import PHRASES
-from scout.live_search import CONFERENCES, POWER, parse, search
+from scout.live_search import CONFERENCES, headline, POWER, parse, search
 
 DEFAULT = {"position": "SG", "height_in": 76.0, "year": "Junior", "place": "Alder", "conference": "mvc", "conference_strength": 0.7, "team_pct": 60.0,
            "games": 12, "starts": 12, "minutes": 360.0, "minutes_pg": 30.0, "points_pg": 12.0, "rebounds_pg": 4.0, "assists_pg": 2.0,
@@ -135,3 +135,20 @@ def test_low_major_is_the_weaker_half(t) -> None:
 def test_it_understands_everything_the_box_suggests(t, phrase) -> None:
     q = parse(phrase, t)
     assert q.understood() and not q.unused and not q.name
+
+
+@pytest.mark.parametrize("text, title", [
+    ("freshman wing who can shoot", "Freshman wings who can shoot"), ("freshmen scoring 12+", "Freshmen with 12+ points"),
+    ("6'5 wing from a smaller conference who shoots 38% from three", "Wings 6'4\" to 6'6\" from smaller conferences shooting 38%+ from three"),
+    ("point guards with 5+ assists and under 3 turnovers", "Point guards with 5+ assists and under 3 turnovers"),
+    ("guards in the SEC", "Guards in the SEC"), ("starting centers at least 6'10", "Starting centers 6'10\" or taller"), ("bench sophomores", "Bench sophomore players"),
+    ("12 to 15 points", "Players with 12 to 15 points"), ("bigs at Kansas who rebound, protects the rim", "Bigs at Kansas who can rebound and protect the rim"),
+    ("mid-major guards heating up lately", "Guards from smaller conferences heating up lately"), ("Pat Point", "Players named “Pat Point”")])
+def test_the_heading_says_what_was_asked(t, text, title) -> None:
+    assert headline(parse(text, t)) == title
+
+
+@pytest.mark.parametrize("phrase", PHRASES)
+def test_every_suggestion_makes_a_heading(t, phrase) -> None:
+    title = headline(parse(phrase, t))
+    assert title[0].isupper() and "  " not in title and title != "Players"

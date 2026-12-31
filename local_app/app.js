@@ -5,6 +5,7 @@
 // browsers can copy their history to other devices. The search lives in the history entry instead, which
 // stays in this tab.
 
+import { steady } from "./steady.js";
 import { suggestIn } from "./suggest.js";
 
 const $ = (id) => document.getElementById(id);
@@ -176,15 +177,15 @@ function row(r, s) {
 function drawList(s) {
   const latest = s.v === "latest", shown = list.rows.length;
   $("head").replaceChildren(
-    el("h2", {}, s.v === "search" ? list.title ?? NAMES.search : NAMES[s.v]),
-    list.said ? note(`${list.said}.`, !latest && shown > 1 ? " Tick two or three to compare them." : "") : "",
-    shown ? (latest ? key("His average", "That game", "Points") : key("Earlier games", "Last 5 games", "Points a game")) : "");
-  $("shortlist").className = s.v === "latest" ? "nights" : s.v === "watchlist" ? "saved" : "";
+    s.v === "search" && !list.title ? "" : el("h2", {}, s.v === "search" ? list.title : NAMES[s.v]), // no title: the message under it says it all
+    list.said ? note(`${list.said}.`, !latest && shown > 1 ? " Tick two or three to compare them." : "") : "");
+  $("key").replaceChildren(...(shown ? [latest ? key("His average", "That game", "Points") : key("Earlier games", "Last 5 games", "Points a game")] : []));
   $("rows").replaceChildren(...(shown ? [
     el("div", { class: "row", "aria-hidden": "true" }, el("div", { class: "columns" }, el("span"), el("span", { class: "who" }, "Player"), ticks(list.scale),
       el("span", { class: "under" }, list.main), el("span", { class: "call" }, list.beside),
       list.more.map((name, i) => el("span", { class: `extra ${["one", "two", "three"][i]}` }, name)))),
     el("ol", {}, list.rows.map((r) => row(r, s)))] : []));
+  $("shortlist").className = s.v === "latest" ? "nights" : s.v === "watchlist" ? "saved" : "";
   drawMore();
 }
 function drawMore() {
@@ -389,6 +390,7 @@ function player(p, s, where) {
 
 // ------------------------------------------------------------------ render
 let turn = 0, shownIn = null, shownId = null; // which render is newest; the screen and player drawn last
+let openRow = null, emptied = false; // whose row is picked; whether they just emptied the search box, and may be typing again
 const markOpen = (id) => {
   for (const a of $("rows").querySelectorAll("a[data-id]")) { if (a.dataset.id === id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }
 };
@@ -405,9 +407,9 @@ function drawStart() {
 
 /** Nothing can be shown: the app has stopped, no data has been built here, or the data is from older code. */
 function drawNothing(title, text, ...more) {
-  document.body.classList.remove("loading", "searched", "reading");
-  $("split").hidden = true; $("tray").hidden = true;
-  $("ideas").replaceChildren();
+  document.body.classList.remove("loading", "reading");
+  $("split").hidden = $("tools").hidden = true; $("tray").hidden = true;
+  $("ideas").replaceChildren(); $("head").replaceChildren();
   $("summary").replaceChildren(message(title, text, more));
 }
 
@@ -434,19 +436,20 @@ async function render({ back = false } = {}) {
   const about = s.c ? softly(ask("compare", { ids: s.c })) : s.p ? softly(ask(`player/${s.p}`)) : null;
   const newList = await gotList;
   if (mine !== turn) return;
-  const id = s.c ? null : s.p ?? (home || narrow.matches ? null : newList.rows?.[0]?.id ?? null); // the first in the list is open by default
-  const page = await (about ?? (id ? softly(ask(`player/${id}`)) : null));
+  const id = s.c ? null : s.p, page = await about;
   if (mine !== turn) return;
 
   // Everything has arrived, so the whole screen changes at once and nothing moves afterwards.
-  const redraw = newList !== list, reading = Boolean(s.p || s.c), from = shownIn, now = `${info.built}|${s.c ?? id}`, changed = now !== shownId;
+  const redraw = newList !== list, reading = Boolean(s.p || s.c), was = look.contains("reading"), from = shownIn, now = `${info.built}|${s.c ?? id}`, changed = now !== shownId;
   list = newList; listKey = newList.failed ? null : wanted;
+  const settle = from !== null && was !== reading && !narrow.matches && !back && steady(id ?? openRow);
+  const closed = settle && !reading && $("detail").contains(document.activeElement) && openRow;
   look.remove("loading");
-  look.toggle("searched", !home); look.toggle("reading", reading);
+  look.toggle("reading", reading); // nothing above the list ever changes
   document.title = `${home ? "Real D1 players" : s.c ? "Side by side" : reading && narrow.matches ? "Player" : s.v === "search" ? "Search" : NAMES[s.v]} · ScoutAgent`;
   for (const a of document.querySelectorAll(".links a")) { if (a.dataset.view === s.v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-  if ($("q") !== document.activeElement || redraw) { $("q").value = s.q; stopSuggesting(); }
-  $("q").setCustomValidity("");
+  if (!emptied && $("q").value.trim() !== s.q) { $("q").value = s.q; stopSuggesting(); }
+  $("q").setCustomValidity(""); emptied = false;
   if (list.failed) {
     $("summary").replaceChildren(message("Couldn't load the list", list.failed, el("button", { type: "button", class: "primary", onclick: () => render() }, "Try again")));
     $("head").replaceChildren(); $("rows").replaceChildren(); $("more").hidden = true;
@@ -455,16 +458,16 @@ async function render({ back = false } = {}) {
     drawControls(s);
     if (redraw) drawList(s);
   }
-  look.toggle("empty", !list.rows?.length);
-  $("split").hidden = !list.rows?.length && !page && s.v !== "latest";
+  $("split").hidden = !list.rows?.length && !page;
+  $("tools").hidden = !list.rows?.length && s.v !== "latest";
   markOpen(id);
   drawTray(s);
 
-  const screen = home ? "home" : reading && narrow.matches ? "one" : "list";
+  const screen = reading && narrow.matches ? "one" : "list";
   const top = el("a", { class: "back", href: urlFor({ p: null, c: null }), onclick: (e) => {
     e.preventDefault();
-    if (history.state?.fromList) history.back(); else go({ p: null, c: null }, { replace: true });
-  } }, `‹ ${NAMES[s.v]}`); // small windows only, where a player is the whole screen
+    if (narrow.matches && history.state?.fromList) history.back(); else go({ p: null, c: null }, { replace: narrow.matches });
+  } }, el("span", { class: "to" }, `‹ ${NAMES[s.v]}`), el("span", { class: "shut" }, "Close")); // in a small window a player is the whole screen, so there it's the way back
   if (!page) { $("detail").replaceChildren(); open = null; worth = null; } else if (page.failed) {
     open = null; worth = null;
     $("detail").replaceChildren(top, message(s.c ? "Couldn't compare them" : "Couldn't open this player", page.failed));
@@ -479,7 +482,7 @@ async function render({ back = false } = {}) {
       if (!s.c) $("detail").querySelector(".place").textContent = where;
     }
   }
-  shownIn = `${s.v}|${s.q}|${screen}`; shownId = page && !page.failed ? now : null;
+  shownIn = screen; openRow = id; shownId = page && !page.failed ? now : null;
 
   if (back) {
     scrollTo(0, history.state?.y ?? 0);
@@ -487,8 +490,10 @@ async function render({ back = false } = {}) {
   } else {
     if (redraw) $("shortlist").scrollTop = 0;
     if (from !== null && from !== shownIn) scrollTo(0, 0);
+    else if (settle) settle(reading);
     else if (changed && reading && !narrow.matches && $("detail").getBoundingClientRect().top < 0) $("detail").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
   }
+  if (closed) $("rows").querySelector(`a[data-id="${CSS.escape(closed)}"]`)?.focus({ preventScroll: true });
   if (screen === "one" && from !== shownIn && from !== null) {
     if (!calm.matches) $("detail").animate({ opacity: [0, 1] }, { duration: 180, easing: "ease-out" }); // the whole page fades in as one piece
     $("detail").querySelector(".title")?.focus({ preventScroll: true });
@@ -524,7 +529,11 @@ $("search").addEventListener("submit", (e) => {
   const { sort, small, recent } = read().v === "search" ? read() : { ...START, ...kept.search };
   go({ ...START, sort, small, recent, q });
 });
-$("q").addEventListener("input", () => $("q").setCustomValidity(""));
+$("q").addEventListener("input", () => {
+  $("q").setCustomValidity("");
+  const s = read();
+  if (!$("q").value && s.q && s.v === "search") { emptied = true; go({ q: "", p: null, c: null, n: FIRST }); } // emptying the box brings the first list back
+});
 // Schools, but never players' names: a name on screen should be one you typed or asked for.
 const stopSuggesting = suggestIn($("q"), () => info?.examples && { queries: info.examples.map((e) => e.query), phrases: info.phrases, schools: info.schools });
 $("home").addEventListener("click", follow(START));

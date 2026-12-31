@@ -129,6 +129,26 @@ export function unpack(index) {
   return index.players.map((row) => Object.fromEntries(index.columns.map((c, i) => [c, row[i]])));
 }
 
+// ------------------------------------------------------------------ the heading over the results
+const SPOTS = ["PG", "SG", "SF", "PF", "C"];
+const PEOPLE = { PG: "point guards", SG: "shooting guards", SF: "small forwards", PF: "power forwards", C: "centers",
+  "PG,SG": "guards", "SG,SF": "wings", "SF,PF": "forwards", "PF,C": "bigs", "PG,SG,SF": "guards and wings", "SG,SF,PF": "wings and forwards", "SF,PF,C": "forwards and bigs" };
+const CAN = { passing: "pass", shooting: "shoot", scoring: "score", rebounding: "rebound", defense: "defend",
+  rim_protection: "protect the rim", efficiency: "score efficiently", ball_security: "take care of the ball" };
+const and = (list) => list.join(", ").replace(/, ([^,]*)$/, " and $1");
+
+/** What the search asked for, as a heading: "NAIA wings who can shoot". */
+export function headline(f) {
+  const spots = SPOTS.filter((s) => f.position.includes(s)), { height_min_in: min, height_max_in: max } = f;
+  const small = f.division.length === 3 && !f.division.includes("D1");
+  const skills = f.stat_emphasis.filter((s) => s !== "scoring" || !f.stat_emphasis.includes("efficiency"));
+  const parts = [f.sort_by === "translation" && "most D1-ready", small ? "small-school" : and(f.division), PEOPLE[spots.join()] ?? (and(spots.map((s) => PEOPLE[s])) || "players"),
+    min && max ? `${feet(min)} to ${feet(max)}` : min ? `${feet(min)} or taller` : max ? `${feet(max)} or shorter` : "",
+    f.text_match && `at ${f.text_match}`, skills.length && `who can ${and(skills.map((s) => CAN[s]))}`].filter(Boolean);
+  const text = parts.join(" ");
+  return text === "players" ? "All players" : text[0].toUpperCase() + text.slice(1);
+}
+
 // ------------------------------------------------------------------ what the box suggests
 // Only things the search understands. tests/web/parity.test.mjs checks each one against the parser.
 export const PHRASES = [

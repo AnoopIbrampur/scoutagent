@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { chips, compileRules, parseQuery, PHRASES, search, unpack } from "../../web/search.js";
+import { chips, compileRules, headline, parseQuery, PHRASES, search, unpack } from "../../web/search.js";
 import { finish } from "../../web/suggest.js";
 
 const site = process.env.SITE_DIR ?? "build/site";
@@ -58,4 +58,10 @@ test("suggestions finish what's being typed", () => {
     ["D2 guard", ""], ["", ""], ["x", ""], ["zzzz", ""], [schools[0], ""]]) assert.equal(finish(typed, words), rest, typed);
   const school = schools.find((s) => s.startsWith("Verona"));
   assert.equal("guard at Vero" + finish("guard at Vero", words), `guard at ${school}`);
+});
+
+test("the heading says what was asked", () => {
+  for (const [text, title] of [["NAIA wing who can shoot", "NAIA wings who can shoot"], ["Best shooting wings from small schools", "Small-school wings who can shoot"],
+    ["NAIA or D3 big who protects the rim", "NAIA and D3 bigs who can protect the rim"], ["D2 point guard under 6'3\"", "D2 point guards 6'2\" or shorter"],
+    ["most D1-ready bigs", "Most D1-ready bigs"], ["Who should I watch at Verona Hills State?", "Players at Verona Hills State"], ["asdf", "All players"]]) assert.equal(headline(parseQuery(text, rules)), title);
 });
