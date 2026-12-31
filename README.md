@@ -1,6 +1,6 @@
 # ScoutAgent
 
-ScoutAgent searches college basketball players in plain English and scores how their stats might carry over to a stronger team. I tested that score on real transfers, and it lost to a simpler number.
+ScoutAgent searches college basketball players in plain English and scores how their stats might carry over to a stronger team. I tested that score on real transfers, and it did not beat points per game.
 
 ## What the real test found
 
@@ -28,7 +28,7 @@ That result changed the tool. On real players, points per game and minutes come 
 
 [![A search for a D2 point guard. The shortlist is on the left, and the top match's leverage points and best-fit D1 programs are on the right.](docs/screenshot.png)](https://anoopibrampur.github.io/scoutagent/)
 
-**[The real-player app](#real-players-on-your-own-computer)** runs on my own computer with this season's D1 players. It has the same kind of search, plus game logs, the latest games and a watchlist. The names and data stay out of this repo.
+**[The real-player app](#real-players-on-your-own-computer)** runs on my own computer with this season's D1 players. It has the same kind of search, plus shot tables, written reports, game logs, the latest games and a watchlist. It makes no sign, watch or pass calls. The names and data stay out of this repo.
 
 In the demo, type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"" and you get a ranked shortlist. Two scores drive it:
 
