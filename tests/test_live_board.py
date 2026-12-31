@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from datetime import date
 
 import numpy as np
@@ -18,26 +19,6 @@ from tests.league import BOX_STATS, League, write_live
 
 LATEST = date(2027, 1, 12)  # the league plays weekly from November 10
 FROZEN = json.loads(live.FREEZE.read_text())
-
-
-@pytest.fixture(scope="module")
-def league(tmp_path_factory):
-    lg = League(range(2027, 2028))
-    lg.play(1, 2027, 3, minutes=5)                       # 50 minutes
-    lg.play(2, 2027, 8, minutes=None)                    # listed, never played
-    lg.play(3, 2027, 3, label="NA")                      # no position anywhere
-    lg.play(4, 2027, 99)                                 # not a D1 team
-    lg.play(5, 2027, 2, minutes=30, games=range(7))      # last played December 22,
-    lg.play(5, 2027, 2, minutes=None, games=range(7, 10))  # then listed but on the bench
-    lg.play(6, 2027, 2, minutes=30, games=range(3, 10))  # only 150 minutes two weeks ago
-    folder = tmp_path_factory.mktemp("live") / "current"
-    write_live(folder, lg)
-    return folder, lg
-
-
-@pytest.fixture(scope="module")
-def board(league):
-    return live.build_board(league[0])
 
 
 @pytest.fixture(scope="module")
@@ -115,86 +96,84 @@ def test_change_is_blank_when_there_is_nothing_to_compare(players) -> None:
 
 
 def test_nothing_the_board_must_not_say(board) -> None:
-    assert set(board["players"][0]) == {"player_id", "name", "school", "team_pct", "position", "height_in", "year", "games",
-                                        "minutes", "points_pg", "score", "change", "last_game", "sample"}
+    """No calls, no made-up attention numbers, nothing from last season, and no hint of who moved."""
+    fields = set(board["players"][0])
+    assert not [f for f in fields if any(w in f for w in ("call", "underrated", "attention", "2026", "previous", "old_", "moved", "stars", "follower"))]
+    assert {"player_id", "name", "school", "conference", "points_pg", "score", "trend", "pct_points_pg"} <= fields
 
 
-# --------------------------------------------------------------------------- the page
-@pytest.fixture()
-def page(league, board, tmp_path, monkeypatch):
-    """The page over a made-up board. Call it to run, with any changes to the board or the last check."""
-    folder = tmp_path / "live"
-    (folder / "current").mkdir(parents=True)
-    monkeypatch.setattr(live, "LIVE_DIR", folder)
-
-    def run(status: dict | None = None, today: date = LATEST, **changes) -> AppTest:
-        (folder / "current" / "board.json").write_text(json.dumps(board | changes))
-        (folder / "status.json").write_text(json.dumps(status or {"checked_at": "2027-01-13T08:00:00-05:00"}))
-
-        def script(today):
-            import streamlit as st
-
-            from ui import live_board
-            live_board.load.clear()
-            live_board.show(lambda items: st.markdown(" | ".join(text for text, _ in items)), today)
-
-        app = AppTest.from_function(script, args=(today,), default_timeout=20).run()
-        assert not app.exception
-        return app
-
-    return run
+def test_season_lines_match_the_box_scores(league, players) -> None:
+    box = pd.DataFrame(league[1].box)
+    for athlete in (1000, 3004, 8007, 5):
+        mine, row = box[(box["athlete_id"] == athlete) & (box["minutes"] > 0)], players.loc[athlete]
+        assert row["games"] == len(mine) and row["rebounds_pg"] == pytest.approx(mine["rebounds"].mean())
+        for stat, made, tried in (("fg_pct", "field_goals_made", "field_goals_attempted"),
+                                  ("three_pct", "three_point_field_goals_made", "three_point_field_goals_attempted"),
+                                  ("ft_pct", "free_throws_made", "free_throws_attempted")):
+            assert row[stat] == pytest.approx(mine[made].sum() / mine[tried].sum())
+        shots = 2 * (mine["field_goals_attempted"].sum() + 0.44 * mine["free_throws_attempted"].sum())
+        assert row["ts_pct"] == pytest.approx(mine["points"].sum() / shots)
+        assert row["starts"] == (len(mine) if athlete % 8 < 5 else 0)
 
 
-def words(app: AppTest) -> str:
-    return " ".join(e.value for kind in (app.markdown, app.caption, app.warning) for e in kind)
+def test_lately_is_the_last_five_games_against_the_ones_before(league, players) -> None:
+    box = pd.DataFrame(league[1].box)
+    mine = box[box["athlete_id"] == 1000].sort_values("game_date")
+    row = players.loc[1000]
+    assert row["earlier_games"] == 5 and row["last_points"] == pytest.approx(mine["points"].tail(5).mean())
+    assert row["trend"] == pytest.approx(mine["points"].tail(5).mean() - mine["points"].head(5).mean())
+    assert players.loc[[5, 6], ["trend", "last_minutes", "earlier_points"]].isna().all().all()  # 7 games: 2 before the last 5
 
 
-def test_opens_on_high_scores_at_weaker_teams_sorted_by_points(page, board) -> None:
-    app = page()
-    table, t = app.dataframe[0].value, pd.DataFrame(board["players"])
-    want = t[(t["team_pct"] <= 50) & (t["score"] >= board["top_quarter"] - 0.1) & (t["sample"] == "full")]
-    assert 0 < len(table) <= len(want) and table["PPG"].is_monotonic_decreasing and table["Team"].max() <= 50
-    assert table["Score"].min() >= board["top_quarter"] - 0.1
-
-    app.slider(key="lb_score").set_value(0.0).run()
-    app.slider(key="lb_team").set_value((0, 100)).run()
-    assert len(app.dataframe[0].value) == len(t) - 1  # still without the small sample
-
-    app.button[1].click().run()  # Everyone
-    table = app.dataframe[0].value
-    assert len(table) == len(t) and (table["Sample"] == "Small").sum() == 1
-    app.pills(key="lb_pos").select("C").run()
-    assert set(app.dataframe[0].value["Pos"]) == {"C"}
+def test_a_percentage_with_no_tries_is_blank(tmp_path) -> None:
+    lg = League(range(2027, 2028))
+    for row in lg.box:
+        if row["athlete_id"] == 1000:
+            row |= {"three_point_field_goals_made": 0, "three_point_field_goals_attempted": 0, "free_throws_made": 0, "free_throws_attempted": 0}
+    write_live(tmp_path, lg)
+    him = pd.DataFrame(live.build_board(tmp_path)["players"]).set_index("player_id").loc["1000-2027-1"]
+    assert him[["three_pct", "ft_pct", "pct_three_pct", "pct_ft_pct"]].isna().all() and him["pct_points_pg"] >= 0
 
 
-def test_says_how_the_test_went(page, board) -> None:
-    said = words(page())
-    assert "did not beat points per game" in said and "-0.044 to +0.053" in said and "860" in said
-    assert "transfer portal" in said and "partial season" in said and "CC BY 4.0" in said
-    assert not any(w in said for w in ("Underrated", "Attention", "validated", "as good as"))
-    won = page(test=board["test"] | {"beat": True})
-    assert "The score beat points per game" in words(won) and won.dataframe[0].value["Score"].is_monotonic_decreasing
+def test_he_is_compared_with_guards_forwards_or_centers(players) -> None:
+    full = players[players["sample"] == "full"]
+    for g, positions in (("G", ["PG", "SG"]), ("F", ["SF", "PF"]), ("C", ["C"])):
+        mine = full[full["position"].isin(positions)]
+        assert set(mine["group"]) == {g}
+        best, worst = mine["points_pg"].idxmax(), mine["points_pg"].idxmin()
+        assert mine.loc[best, "pct_points_pg"] > 80 and mine.loc[worst, "pct_points_pg"] < 20
+        few = mine[mine["three_att_pg"] < 2]
+        assert few["pct_three_pct"].isna().all()
+    assert players.loc[1, [f"pct_{s}" for s in live.COMPARED]].isna().all()  # a small sample is compared with nobody
 
 
-def test_warns_about_old_data_and_failed_refreshes(page) -> None:
-    assert not page(today=date(2027, 1, 15)).warning  # 3 days old
-    assert "4 days old" in page(today=date(2027, 1, 16)).warning[0].value
-    failed = page({"checked_at": "2027-01-13T08:00:00-05:00", "failed_at": "2027-01-14T08:00:00-05:00", "problem": "no network"})
-    assert "January 14, 2027 failed" in failed.warning[0].value and "no network" in failed.warning[0].value
+def test_the_game_log_is_his_games_newest_first(league) -> None:
+    box = pd.DataFrame(league[1].box)
+    mine = box[box["athlete_id"] == 1000].sort_values("game_date", ascending=False)
+    log = live.game_log(league[0], "1000-2027-1")
+    assert list(log["points"]) == list(mine["points"]) and list(log["fga"]) == list(mine["field_goals_attempted"])
+    assert set(log["opponent"]) == {"Place 2"} and log["game_date"].is_monotonic_decreasing
+    assert live.game_log(league[0], "1000-2027-2").empty and len(live.game_log(league[0], "5-2027-2")) == 7  # bench games left out
 
 
-@pytest.mark.parametrize("address, built, expect", [
-    ("localhost", True, "control"), ("127.0.0.1", True, "control"), (None, True, "hidden"), ("0.0.0.0", True, "hidden"),
-    ("localhost", False, "nothing"), (None, False, "nothing")])
-def test_the_app_only_offers_it_on_this_mac(board, tmp_path, monkeypatch, address, built, expect) -> None:
-    from ui import live_board
+def test_latest_games_are_the_last_days_with_games(league) -> None:
+    box = pd.DataFrame(league[1].box)
+    box = box[box["minutes"] > 0]
+    days = sorted(box["game_date"].unique())
+    one, three = live.latest_games(league[0], 1), live.latest_games(league[0], 3)
+    assert set(pd.to_datetime(one["game_date"])) == {pd.Timestamp(days[-1])}
+    assert set(pd.to_datetime(three["game_date"])) == {pd.Timestamp(d) for d in days[-3:]}
+    assert one["points"].is_monotonic_decreasing and len(one) == (box["game_date"] == days[-1]).sum()
+    assert not one["player_id"].duplicated().any()
+
+
+# --------------------------------------------------------------------------- the demo app
+def test_the_streamlit_demo_never_shows_real_players(league, board, tmp_path, monkeypatch) -> None:
+    """They have their own page (local_app), which only this computer can open. The demo stays made up."""
     monkeypatch.setattr(live, "LIVE_DIR", tmp_path)
-    monkeypatch.setattr(live_board.st, "get_option", lambda name: address)
-    if built:
-        (tmp_path / "current").mkdir()
-        (tmp_path / "current" / "board.json").write_text(json.dumps(board))
+    shutil.copytree(league[0], tmp_path / "current")
+    (tmp_path / "current" / "board.json").write_text(json.dumps(board))
     app = AppTest.from_file(str(PROJECT_ROOT / "ui" / "app.py"), default_timeout=60).run()
-    assert not app.exception
-    offered = any(b.key == "view" for b in app.button_group)
-    assert offered == (expect == "control") and any("hidden" in i.value for i in app.info) == (expect == "hidden")
-    assert "Find the players attention missed" in words(app) and not any("Player 1000" in w for w in words(app).split("|"))
+    said = " ".join(e.value for kind in (app.markdown, app.caption, app.warning, app.info) for e in kind)
+    assert not app.exception and "Find the players attention missed" in said and "Player 1" not in said
+    assert "live_board" not in (PROJECT_ROOT / "ui" / "app.py").read_text()

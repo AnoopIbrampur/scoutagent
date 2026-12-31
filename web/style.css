@@ -8,6 +8,7 @@
  *   - Press feedback on pointer-down, 44px targets, sizes in rem so text zoom works.
  *   - Light and dark, reduced motion, reduced transparency and higher contrast all honored.
  *   - Nothing scrolls sideways. Wide tables show fewer columns at a time instead.
+ *   - Larger text set in the browser gets the narrow layouts sooner: those limits are in em or rem, which follow that setting.
  */
 
 @font-face { font-family: "Big Shoulders"; font-weight: 700; src: url("fonts/BigShoulders-Bold.ttf") format("truetype"); } /* the build puts the file in here */
@@ -25,7 +26,7 @@
   --display: "Big Shoulders", "Big Shoulders stand-in", "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --gutter: max(1.25rem, calc((100% - 77.5rem) / 2));
   --settle: cubic-bezier(.32, .72, 0, 1); /* no overshoot: nothing here is thrown */
-  --columns: minmax(0, 12fr) minmax(0, 13fr); --bar-height: 4rem; --inset: .75rem; --radius: .375rem; --small: 500; /* small letters are never thin */
+  --columns: minmax(0, 12fr) minmax(0, 13fr); --inset: .75rem; --radius: .375rem; --small: 500; /* small letters are never thin */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -57,7 +58,7 @@ h1 { font-size: clamp(2.25rem, 12.6vw, 3.75rem); line-height: 1.07; letter-spaci
 @media (min-width: 900px) { h1 { font-size: clamp(3.75rem, 7.35vw, 5.875rem); } }
 h2 { font-size: 1.75rem; line-height: 1.1; letter-spacing: -.004em; }
 h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; margin: 2.25rem 0 .5rem; }
-.title { font-size: clamp(2.25rem, 10.5vw, 3.5rem); line-height: 1.07; letter-spacing: -.008em; text-wrap: balance; }
+.title { font-size: clamp(2.25rem, 10.5vw, 3.5rem); font-size: min(clamp(2.25rem, 10.5vw, 3.5rem), 18cqi); line-height: 1.07; letter-spacing: -.008em; text-wrap: balance; overflow-wrap: break-word; } /* 18cqi: the longest name in the data fits its column. Older browsers don't know it and use the first size. */
 .note, .side { font-size: .8125rem; color: var(--second); font-weight: var(--small); }
 .note { max-width: 68ch; }
 .good { color: var(--good); } .warn { color: var(--warn); }
@@ -65,7 +66,7 @@ h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; letter-spacing: -
 code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: slashed-zero; }
 
 /* ------------------------------------------------------------ top of the page */
-.top { display: grid; grid-template: "brand links" 3.25rem "intro intro" "form form" / auto 1fr; align-items: center; column-gap: 1.5rem; }
+.top { display: grid; grid-template: "brand links" 3.25rem "intro intro" "form form" / auto minmax(0, 1fr); align-items: center; column-gap: 1.5rem; }
 .brand { grid-area: brand; font: 700 1.5rem/1 var(--display); }
 .brand a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--text); text-decoration: none; }
 .links { grid-area: links; justify-self: end; font-size: .9375rem; }
@@ -75,32 +76,25 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .lede { font-size: 1.1875rem; line-height: 1.45; color: var(--second); max-width: 38em; margin-top: 1rem; text-wrap: pretty; }
 .demo-note { font-size: .875rem; font-weight: var(--small); color: var(--second); margin-top: .5rem; }
 
-.searchbar { grid-area: form; display: flex; gap: .25rem; padding: .25rem; border: 1.5px solid var(--text); border-radius: .625rem; background: var(--page); }
+.searchbar { grid-area: form; min-width: 0; display: flex; gap: .25rem; padding: .25rem; border: 1.5px solid var(--text); border-radius: .625rem; background: var(--page); }
 .searchbar input {
   flex: 1; min-width: 0; height: 2.875rem; padding: 0 .75rem; font-size: 1.125rem; border: 0; border-radius: var(--radius);
   background: none; -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
 }
+.typing { position: relative; flex: 1; min-width: 0; display: flex; }
+.ghost { position: absolute; inset: 0 5rem 0 .75rem; display: grid; align-items: center; font-size: 1.125rem; color: var(--second); pointer-events: none; }
+.ghost > span { overflow: hidden; white-space: pre; text-overflow: ellipsis; } .ghost i { visibility: hidden; font-style: normal; } /* what's typed is already in the box, so this only takes up its width */
+.typing kbd { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); padding: .125rem .4375rem; border: 1px solid var(--second); border-radius: .25rem; font: var(--small) .75rem/1.3 var(--font); color: var(--second); pointer-events: none; }
+.typing:not(.offering) :is(.ghost, kbd) { display: none; }
+@media (hover: hover) and (pointer: fine) { .typing:focus-within input { padding-right: 3.25rem; } } /* room for the Tab hint, kept so the clear button stays put */
 .searchbar input:focus-visible { outline-offset: -1px; border-radius: var(--radius); }
 .searchbar input::placeholder { color: var(--second); opacity: 1; }
 .primary { min-height: 2.75rem; padding: 0 1.375rem; border-radius: var(--radius); background: var(--accent-fill); color: #fff; font-weight: 600; white-space: nowrap; }
 .primary, .pick, .tabs button { transition: transform .1s ease-out; }
 .primary:active, .pick:active { transform: scale(.97); }
 
-/* With results on the page, the top folds into one bar that stays put. */
-.searched .top { position: sticky; top: 0; z-index: 10; grid-template: "brand form links" var(--bar-height) / auto 1fr auto; }
-.searched .top::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-bottom: 1px solid var(--line); background: var(--bar-glass);
-  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
-}
-.searched .intro { display: none; }
-.searched .searchbar { padding: .125rem; }
-.searched .searchbar input { height: 2.25rem; font-size: 1rem; }
-.searched .primary { min-height: 2.25rem; padding: 0 1rem; }
-.searched #detail .primary { min-height: 2.75rem; }
-
 .examples { display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-items: center; padding-block: .625rem .25rem; font-size: .9375rem; }
 #pills { display: contents; }
-.searched:not(.empty) .examples { display: none; } /* results get the space after a search */
 .idea, .quiet { display: inline-flex; align-items: center; min-height: 2.25rem; white-space: nowrap; }
 .quiet { color: var(--text); padding: 0; }
 
@@ -126,22 +120,41 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .ticks span { width: 0; display: flex; justify-content: center; }
 
 /* ------------------------------------------------------------ what the search understood */
-.searched .asked { display: grid; grid-template-columns: var(--columns); gap: .25rem 3rem; align-items: start; padding-top: 1.125rem; }
-.searched .demo-note { margin: 0; font-size: .8125rem; grid-area: 1 / 2; }
-.searched.loading .demo-note { visibility: hidden; } /* its place depends on the lines above it */
 .facts { display: flex; flex-wrap: wrap; gap: .125rem 1.25rem; line-height: 1.4; }
 .facts dt { color: var(--second); display: inline; } .facts dd { display: inline; font-weight: 600; }
-.facts div { white-space: nowrap; }
-#summary > .note { margin-top: .25rem; }
+#summary:not(:empty) { padding-bottom: .75rem; } #summary > .note { margin-top: .25rem; }
 .message { padding-block: 1.5rem .5rem; } .message .note { margin-top: .375rem; font-size: 1rem; font-weight: 400; }
 
+/* ------------------------------------------------------------ filters */
+.menu { position: relative; display: inline-flex; }
+.menu::after { content: ""; position: absolute; right: .8125rem; top: calc(50% - .3125rem); width: .4375rem; height: .4375rem; border: solid var(--text); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+select { font: inherit; color: var(--text); background: var(--page); -webkit-appearance: none; appearance: none; height: 2.25rem; padding: 0 2rem 0 .75rem; border: 1px solid var(--second); border-radius: var(--radius); cursor: pointer; }
+#filters { padding-bottom: .75rem; font-size: .875rem; font-weight: var(--small); }
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.filter { display: inline-flex; align-items: center; gap: .625rem; min-height: 2.25rem; padding: 0 .75rem; border: 1px solid var(--second); border-radius: var(--radius); font-weight: var(--small); white-space: nowrap; }
+.filter::after { content: ""; width: .4375rem; height: .4375rem; margin-top: -.25rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.filter[aria-expanded="true"]::after { margin-top: .25rem; transform: rotate(-135deg); }
+.filter.set { border-color: var(--text); font-weight: 600; background: var(--fill); }
+.filter-row .quiet { font-weight: var(--small); }
+.panel { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding-top: .75rem; } .panel[hidden] { display: none; }
+.choices, .fields { display: flex; flex-wrap: wrap; gap: .5rem; } .fields { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .5rem 1.5rem; } .fields .field { justify-content: space-between; }
+.choice { min-height: 2.25rem; padding: 0 .75rem; border: 1px solid var(--second); border-radius: var(--radius); font-weight: var(--small); white-space: nowrap; }
+.choice[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--page); font-weight: 600; }
+.field { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.25rem; } .field > span:first-child { color: var(--second); }
+.field input { width: 4.25rem; height: 2.25rem; padding: 0 .5rem; font: inherit; font-variant-numeric: tabular-nums; color: var(--text); background: var(--page); border: 1px solid var(--second); border-radius: var(--radius); -moz-appearance: textfield; appearance: textfield; }
+.field input::placeholder { color: var(--second); opacity: 1; } .field input::-webkit-inner-spin-button { display: none; }
+@media (max-width: 560px) { .fields { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); } .fields .field { flex-direction: column; align-items: stretch; gap: .25rem; } .fields input { width: 100%; } }
+@media (max-width: 12em) { .filter { white-space: normal; text-align: left; } }
+@media (max-width: 20em) { .filter, .choice { padding: 0 .5rem; } .choice { padding-block: .25rem; white-space: normal; text-align: left; } .field { flex-wrap: wrap; max-width: 100%; } .menu, .field select { min-width: 0; max-width: 100%; } } /* a small phone with larger text */
+@media (pointer: coarse) { .filter, .choice, .field, .field input { min-height: 2.75rem; } select, .field input { font-size: 1rem; } } /* 16px, or an iPhone zooms in */
+
 /* ------------------------------------------------------------ the list */
-.split { margin-top: 1.75rem; }
-.searched .split { display: grid; grid-template-columns: var(--columns); gap: 3rem; align-items: start; margin-top: 1.25rem; }
+#found { margin-top: 1.75rem; } /* everything above this stays put, whatever is searched or opened */
+.reading .split { display: grid; grid-template-columns: var(--columns); gap: 3rem; align-items: start; }
 #shortlist { container: list / inline-size; }
-.searched #shortlist { position: sticky; top: calc(var(--bar-height) + 1rem); max-height: calc(100dvh - var(--bar-height) - 1.5rem); overflow: hidden auto; scrollbar-width: thin; padding-bottom: .5rem; }
+.reading #shortlist { position: sticky; top: .75rem; max-height: calc(100dvh - 1.5rem); overflow: hidden auto; scrollbar-width: thin; padding-bottom: .5rem; }
 .list-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .375rem .75rem; padding-bottom: .75rem; }
-.list-head .key { flex-basis: 100%; }
+#tools .key { padding-bottom: .75rem; }
 #shortlist li { border-top: 1px solid var(--line); }
 #shortlist li:last-child { border-bottom: 1px solid var(--line); }
 .columns, #shortlist a { display: grid; column-gap: 1rem; align-items: center; }
@@ -175,15 +188,15 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 @media (hover: hover) { #shortlist a:hover .name { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; } }
 #shortlist a:active { background: var(--fill); } #shortlist a:active :is(.sub, .rank, .at) { color: var(--text); }
 @media (min-width: 900px) {
-  .searched :is(.columns, #shortlist a) { padding-inline: var(--inset); }
+  .reading :is(.columns, #shortlist a) { padding-inline: var(--inset); }
   #shortlist a[aria-current] { --back: color-mix(in srgb, var(--accent) var(--picked), var(--page)); background: var(--back); }
   #shortlist a[aria-current] :is(.sub, .rank, .at, .call) { color: var(--text); } /* gray and green would be too faint on blue */
   #shortlist a[aria-current] .dot.hollow { border-color: var(--text); }
 }
 
 /* ------------------------------------------------------------ one player */
-#detail { container: player / inline-size; min-width: 0; scroll-margin-top: 5rem; }
-.back { display: none; }
+#detail { container: player / inline-size; min-width: 0; scroll-margin-top: .75rem; }
+.back { float: right; display: inline-flex; align-items: center; min-height: 1.875rem; margin: -.375rem 0 0 1rem; font-size: .9375rem; } .back .to { display: none; }
 .place { font-size: .875rem; font-weight: var(--small); color: var(--second); margin-bottom: .25rem; }
 .meta { color: var(--second); margin-top: .375rem; }
 .stats { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; gap: .75rem 1rem; margin-top: 1.25rem; padding-block: .75rem; border-block: 1px solid var(--line); }
@@ -193,7 +206,7 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .worth { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 2rem; align-items: center; margin-top: 1.25rem; }
 .worth .big { font-size: 4rem; line-height: .9; letter-spacing: -.01em; }
 .worth .big span { display: block; font: var(--small) .8125rem/1.4 var(--font); letter-spacing: 0; color: var(--second); }
-.worth .ends { display: flex; justify-content: space-between; gap: 1rem; font-size: .875rem; } .worth .ends b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.worth .ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-size: .875rem; } .worth .ends b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .worth .gap { --ends: .625rem; --reach: .625rem; min-height: 2rem; } .worth .ticks { margin-inline: 0; } .worth .ticks span:first-child { justify-content: start; } .worth .ticks span:last-child { justify-content: end; }
 .worth .run { height: .3125rem; margin-top: -.15625rem; } .worth .dot { width: 1.25rem; height: 1.25rem; margin: -.625rem 0 0 -.625rem; } .worth .dot.hollow { border-width: .25rem; }
 .worth + .note { margin-top: .75rem; }
@@ -248,26 +261,21 @@ tbody tr { border-top: 1px solid var(--line); } tbody tr:last-child { border-bot
 .report li::marker { color: var(--second); } .report li + li { margin-top: .25rem; }
 .section > .note:first-child { margin-top: 1.25rem; }
 
-footer { margin-top: 4rem; padding-block: 1.25rem 2.5rem; font-size: .8125rem; font-weight: var(--small); color: var(--second); display: grid; gap: .5rem; position: relative; }
+footer { margin-top: 4rem; padding-block: 1.25rem 2.5rem; font-size: .8125rem; font-weight: var(--small); color: var(--second); display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; position: relative; }
 footer::before { content: ""; position: absolute; inset: 0 var(--gutter) auto; border-top: 1px solid var(--line); }
 footer p { max-width: 74ch; }
 .loading footer { visibility: hidden; } /* the same, for the list */
 
 /* ------------------------------------------------------------ phones: the player is his own screen */
 @media (max-width: 899px) {
-  .searched .split { grid-template-columns: minmax(0, 1fr); }
-  .searched #shortlist { position: static; max-height: none; overflow: visible; }
-  .searched .top { grid-template: "brand links" 2.75rem "form form" auto / auto 1fr; top: -2.5rem; padding-bottom: .5rem; } /* only the search box stays on screen */
-  .searched .top:has(p a:focus-visible, nav a:focus-visible) { top: 0; } /* unless Tab is on the row above it */
-  .searched .searchbar input, .searched .primary { height: 2.75rem; min-height: 2.75rem; }
+  .reading .split { grid-template-columns: minmax(0, 1fr); }
   #detail { display: none; }
   .reading #detail { display: block; }
-  .reading :is(.top, .examples, .asked, #shortlist, footer) { display: none; }
-  .searched .asked { grid-template-columns: minmax(0, 1fr); padding-top: .75rem; } .searched .demo-note { grid-area: auto; }
-  .reading .split { margin-top: 0; }
+  .reading :is(.top, .asked, #found, #filters, #tools, #shortlist, footer) { display: none; }
   .reading #detail { padding-bottom: 3rem; }
+  .back .to { display: inline; } .back .shut { display: none; }
   .back {
-    display: flex; align-items: center; min-height: 2.875rem; position: sticky; top: 0; z-index: 5; margin: 0 -1.25rem 1.25rem; padding: env(safe-area-inset-top) 1.25rem 0;
+    float: none; display: flex; align-items: center; min-height: 2.875rem; position: sticky; top: 0; z-index: 5; margin: 0 -1.25rem 1.25rem; padding: env(safe-area-inset-top) 1.25rem 0;
     font-size: 1.0625rem; white-space: nowrap; background: var(--bar-glass); border-bottom: 1px solid var(--line); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
   }
   .back:hover { text-decoration: none; }
@@ -286,15 +294,60 @@ footer p { max-width: 74ch; }
 }
 @media (max-width: 360px) { table { font-size: .75rem; } th, td { padding-left: .25rem; } }
 
+/* ------------------------------------------------------------ larger text: what fits depends on the column, not the screen */
+@container player (max-width: 25rem) { /* a phone's layout, for a column with a phone's worth of room */
+  .stats { grid-template-columns: repeat(var(--phone, 3), minmax(0, 1fr)); }
+  .worth { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
+  .worth .big { display: flex; align-items: baseline; gap: .625rem; }
+  .chart li, .scale { grid-template-columns: minmax(0, 1fr) 7.5rem 1.5rem; gap: 0 .75rem; font-size: .8125rem; } .chart li { min-height: 2.25rem; line-height: 1.25; }
+  .scale { font-size: .75rem; }
+  .tabs button { font-size: .875rem; }
+  table { font-size: .8125rem; } th, td { padding-left: .5rem; }
+}
+@container player (max-width: 20rem) { table { font-size: .75rem; } th, td { padding-left: .25rem; } }
+@container player (max-width: 17.25rem) { /* less room than the smallest phone has at normal text */
+  /* The tabs wrap, so each one carries its own line instead of sharing the sliding one. */
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 .75rem; } .thumb { display: none; }
+  .tabs button { padding: 0; border-bottom: .1875rem solid transparent; border-radius: 0; } .tabs button[aria-selected="true"] { border-color: currentColor; }
+}
+@container player (max-width: 16rem) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .worth .big { flex-wrap: wrap; }
+  .chart li { grid-template: "label label" auto "gap num" 1.5rem / minmax(0, 1fr) 1.5rem; padding-block: .25rem; }
+  .chart .label { grid-area: label; } .chart .gap { grid-area: gap; } .chart .num { grid-area: num; }
+  .scale { grid-template-columns: minmax(0, 1fr) 1.5rem; } .scale > :first-child { display: none; }
+  .fits li { grid-template-columns: minmax(0, 1fr); }
+  /* Each row of a wide table becomes a small block: its name, then one line per number. */
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack, .stack :is(tbody, tr, th) { display: block; }
+  .stack tbody tr { padding-block: .625rem; } .stack tbody th { padding: 0 0 .125rem; font-size: .875rem; font-weight: 600; }
+  .stack td { display: flex; justify-content: space-between; gap: 1rem; padding: .125rem 0; font-size: .8125rem; }
+  .stack td::before { content: attr(data-label); color: var(--second); }
+}
+@container player (max-width: 9.5rem) { /* a label can't sit under its number any more, so it goes beside it */
+  h3 { font-size: 1rem; overflow-wrap: break-word; }
+  #detail .stats { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .stats div { flex-direction: row; justify-content: space-between; align-items: baseline; gap: .5rem; } .stats dd { font-size: 1.25rem; }
+}
+@container list (max-width: 13rem) { /* his name gets a line to itself */
+  #shortlist a { grid-template: "rank call under" auto "who who who" auto "gap gap gap" auto / auto minmax(0, 1fr) auto; column-gap: .75rem; }
+  #shortlist a .call { text-align: left; line-height: 1.375rem; } .columns .who { display: none; }
+}
+@media (max-width: 17em) { .top { column-gap: .75rem; } .links { font-size: .8125rem; } .idea { white-space: normal; } } /* so the link stays on one line */
+@media (max-width: 15.4em) {
+  .top { grid-template: "brand" auto "links" auto "intro" auto "form" auto / minmax(0, 1fr); }
+  .links { justify-self: start; font-size: .9375rem; } .searchbar { flex-wrap: wrap; } .searchbar :is(input, .typing, .primary) { flex: 1 0 100%; }
+  h1 { font-size: min(2.25rem, 20vw); } .examples { row-gap: .5rem; } footer { font-size: .75rem; overflow-wrap: break-word; }
+}
+
 /* ------------------------------------------------------------ accessibility settings */
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   .primary:active, .pick:active, .tabs button:active { transform: none; opacity: .7; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .searched .top::before, .back { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .back { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) { :root { --second: var(--text); --context: var(--text); --line: currentColor; } }
+@media (forced-colors: active) { .tabs button:not([aria-selected="true"]) { border-color: Canvas; } } /* high contrast would color the see-through lines too */
 
 /* ------------------------------------------------------------ "Does it work on real players?" and the not-found page */
 .article section { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .75rem 3.5rem; border-top: 1px solid var(--line); padding-block: 1.75rem 2.75rem; }
@@ -320,10 +373,10 @@ footer p { max-width: 74ch; }
 .axis { font-size: .75rem; font-weight: var(--small); color: var(--second); padding-top: .375rem; }
 .axis .ends { position: relative; display: flex; justify-content: space-between; padding-top: 1.375em; } /* its middle label has a line to itself, so they can't collide */
 .axis .zero { position: absolute; top: 0; left: var(--at); transform: translateX(-50%); white-space: nowrap; font-weight: 600; }
-@media (max-width: 899px) {
+@media (max-width: 56.1875em) {
   .article section { grid-template-columns: minmax(0, 1fr); } .article section > :not(h2) { grid-column: 1; } .article section > h2 { grid-row: auto; }
 }
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .results li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 .75rem; padding-block: .625rem; }
   .results .range { grid-area: 2 / 1 / auto / -1; height: 1.75rem; }
   .results .value { text-align: right; }
@@ -335,4 +388,9 @@ footer p { max-width: 74ch; }
   .article tbody th { padding: 0 0 .125rem; font-size: .9375rem; font-weight: 600; }
   .article td { display: flex; justify-content: space-between; gap: 1rem; padding: .125rem 0; text-align: left; }
   .article td::before { content: attr(data-label); color: var(--second); }
+}
+@media (max-width: 19.9em) { /* no phone is this narrow until its text is made larger */
+  .results li { grid-template-columns: minmax(0, 1fr); } .results .range { grid-area: auto; } .results .value { text-align: left; }
+  .axis .zero { transform: translateX(calc(-1 * var(--at))); } /* still over its line, but never past the edge of the column */
+  .article td { flex-wrap: wrap; gap: 0 1rem; white-space: normal; }
 }

@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from scout import live
+from scout import live, watchlist
 
 NOW = datetime(2027, 1, 2, 9, 0).astimezone()
 
@@ -36,7 +36,7 @@ class Source:
 
 def build(folder) -> dict:
     text = (folder / "player_box_2027.parquet").read_text()
-    return {"players": [{"text": text}] * 100, "teams": 360, "d1_teams": 364, "latest_game": "2027-01-01"}
+    return {"version": live.VERSION, "players": [{"text": text}] * 100, "teams": 360, "d1_teams": 364, "latest_game": "2027-01-01"}
 
 
 @pytest.fixture()
@@ -87,6 +87,27 @@ def test_one_check_a_day_and_only_changed_files(source, tmp_path) -> None:
     assert not source.downloads and live.status(folder)["checked_at"][:10] == "2027-01-04"
 
 
+def test_notes_survive_every_kind_of_refresh(source, tmp_path) -> None:
+    folder = tmp_path / "live"
+    live.refresh(build, folder, now=NOW)
+    watchlist.set_note(folder, "1-2027-1", "Left hand is better than it looks")
+    saved = (folder / "watchlist.json").read_bytes()
+    kept = lambda: (folder / "watchlist.json").read_bytes() == saved  # noqa: E731
+
+    source.files["player_box_2027.parquet"] = b"v2"
+    live.refresh(build, folder, now=NOW + timedelta(days=1))
+    assert shown(folder) == "v2" and kept()                                   # new files swapped in
+    live.refresh(build, folder, now=NOW + timedelta(days=2))
+    assert kept()                                                             # nothing new
+    live.refresh(build, folder, rebuild=True, now=NOW + timedelta(days=2))
+    assert kept()                                                             # rebuilt offline
+    source.files["player_box_2027.parquet"] = b"v3"
+    source.broken.add("player_box_2027.parquet")
+    with pytest.raises(live.LiveBoardError):
+        live.refresh(build, folder, now=NOW + timedelta(days=3))
+    assert shown(folder) == "v2" and kept()                                   # failed halfway
+
+
 @pytest.mark.parametrize("trouble", ["network", "digest", "build", "older", "fewer", "teams"])
 def test_any_failure_keeps_the_last_good_board(source, tmp_path, trouble) -> None:
     folder, later = tmp_path / "live", NOW + timedelta(days=1)
@@ -110,6 +131,18 @@ def test_any_failure_keeps_the_last_good_board(source, tmp_path, trouble) -> Non
     live.refresh(build, folder, now=later + timedelta(hours=1))
     assert source.downloads == (["rosters_2027.parquet"] if trouble in ("network", "digest") else [])
     assert shown(folder) == "v2" and "problem" not in live.status(folder)
+
+
+def test_a_board_from_older_code_is_rebuilt(source, tmp_path) -> None:
+    folder = tmp_path / "live"
+    live.refresh(lambda f: build(f) | {"version": live.VERSION - 1}, folder, now=NOW)
+    assert live.outdated(folder)
+    source.downloads.clear()
+    assert "Rebuilt" in live.refresh(build, folder, now=NOW + timedelta(hours=1))  # today's check is used up
+    assert not live.outdated(folder) and not source.downloads
+    live.refresh(lambda f: build(f) | {"version": live.VERSION - 1}, folder, rebuild=True, now=NOW)
+    assert "Downloaded 0" in live.refresh(build, folder, now=NOW + timedelta(days=1))  # a new day: checked and rebuilt
+    assert not live.outdated(folder) and not source.downloads and live.status(folder)["checked_at"][:10] == "2027-01-03"
 
 
 def test_a_swap_cut_off_halfway_still_shows_a_board(source, tmp_path) -> None:

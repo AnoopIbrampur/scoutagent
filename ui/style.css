@@ -69,7 +69,7 @@ html, body, .stApp, .stMarkdown, p, li, label, input, textarea, button, [data-te
   backdrop-filter: blur(24px) saturate(180%);
   border-radius: var(--sa-radius-lg);
   padding: 14px 16px 10px;
-  margin: 8px -16px 0;
+  margin: 8px -16px 0; width: calc(100% + 32px) !important; max-width: none;
   box-shadow: 0 1px 0 var(--sa-hairline), 0 8px 24px rgba(0, 0, 0, 0.06);
 }
 header[data-testid="stHeader"] {
@@ -190,11 +190,11 @@ button[data-variant="segmented_control"][aria-checked="true"] {
 
 /* ---------------------------------------------------------------- adaptive layout (flexibility)
  * Streamlit only stacks columns on phones. Let rows wrap earlier instead of truncating:
- * the shortlist/player split stacks below ~880px, metric tiles wrap below ~140px each. */
+ * the shortlist/player split stacks below ~880px, metric tiles wrap below ~100px each. */
 [data-testid="stHorizontalBlock"]:has(.st-key-detail) { flex-wrap: wrap; row-gap: 24px; }
 [data-testid="stHorizontalBlock"]:has(.st-key-detail) > [data-testid="stColumn"] { flex: 1 1 420px; min-width: min(420px, 100%); }
 .st-key-detail [data-testid="stHorizontalBlock"] { flex-wrap: wrap; row-gap: 8px; }
-.st-key-detail [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex: 1 1 130px; min-width: 130px; }
+.st-key-detail [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex: 1 1 100px; min-width: 100px; }
 
 /* Example pills wrap to a second line instead of clipping in narrow windows. */
 .st-key-searchbar [data-testid="stButtonGroup"]:has(button[data-variant="pills"]) > div { flex-wrap: wrap; row-gap: 6px; }

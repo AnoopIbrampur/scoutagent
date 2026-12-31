@@ -20,16 +20,19 @@
 <link rel="apple-touch-icon" href="previews/icon.png">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="search.js">
+<link rel="modulepreload" href="suggest.js">
+<link rel="modulepreload" href="steady.js">
+<link rel="modulepreload" href="filters.js">
 <link rel="preload" href="data/index.json" as="fetch" crossorigin>
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <script>
-  // Runs before anything is drawn. A link that already has a search or a player opens in its final
-  // layout, so the page doesn't show the headline first and then jump.
+  // Runs before anything is drawn. A link to a player opens in its final layout, so the
+  // page doesn't jump.
   {
     const u = new URLSearchParams(location.search), player = Boolean(u.get("p")), look = document.body.classList;
-    look.toggle("searched", player || Boolean((u.get("q") || "").trim())); look.toggle("reading", player); look.add("loading");
+    look.toggle("reading", player); look.add("loading");
   }
 </script>
 <header class="top">
@@ -40,14 +43,18 @@
     <p class="lede">Describe the player you need. You get a ranked list of small-school players, and for each one a call, the programs he’d fit and what to lead with.</p>
   </div>
   <form class="searchbar" id="search" role="search" action="./">
-    <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
+    <span class="typing" id="typing">
+      <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" aria-autocomplete="inline" aria-describedby="offer" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
+      <span class="ghost" aria-hidden="true"><span><i id="typed"></i><span id="rest"></span></span></span>
+      <kbd aria-hidden="true">Tab</kbd>
+      <span class="sr" id="offer" aria-live="polite"></span>
+    </span>
     <button class="primary" type="submit">Search</button>
   </form>
 </header>
 
 <main>
   <div class="asked">
-    <section id="summary" aria-live="polite"></section>
     <nav class="examples" aria-label="Example searches">
       <span id="pills">
         <a class="idea" href="?q=Find+a+D2+point+guard+who%27d+translate+to+D1%2C+strong+passer%2C+under+6%273%22">D2 passer under 6'3"</a>
@@ -58,6 +65,12 @@
     </nav>
     <p class="demo-note">Demo data: every player and school here is made up. On real players, the box-score part of this score did worse than points per game. <a href="real-players.html">See the test</a></p>
   </div>
+  <section id="found" aria-live="polite">
+    <div class="list-head" id="head"></div>
+    <div id="summary"></div>
+  </section>
+  <div id="filters"></div>
+  <div id="tools" hidden></div>
   <div class="split" id="split" hidden>
     <section id="shortlist" aria-label="Shortlist"></section>
     <article id="detail" aria-label="Player"></article>

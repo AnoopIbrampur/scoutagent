@@ -3,9 +3,9 @@
     python -m scripts.refresh_live_board             # checks the source at most once a day
     python -m scripts.refresh_live_board --rebuild   # rebuild from the files already here, no download
 
-Then open it in the local app, which only shows it when the app is limited to this Mac:
+Then open the page, which only this computer can reach:
 
-    streamlit run ui/app.py --server.address localhost
+    python -m local_app
 
 See scout/live.py for the rules it follows.
 """

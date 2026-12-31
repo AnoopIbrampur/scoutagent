@@ -4,7 +4,7 @@ ScoutAgent finds college basketball players that recruiters overlook, and shows 
 
 **[Try it in your browser](https://anoopibrampur.github.io/scoutagent/)**. There's nothing to install or sign in to.
 
-[![A search for a D2 point guard. The shortlist is on the left, and the top match's leverage points and best-fit D1 programs are on the right.](docs/screenshot.png)](https://anoopibrampur.github.io/scoutagent/)
+[![A search for a D2 point guard. The headline and search box are at the top. Below them, the matching players are on the left, and the open player's leverage points and best-fit D1 programs are on the right.](docs/screenshot.png)](https://anoopibrampur.github.io/scoutagent/)
 
 Attention follows big programs, not performance, so good players at small schools get missed. Type something like "Find a D2 point guard who'd translate to D1, strong passer, under 6'3"" and you get a ranked shortlist. Two scores drive it:
 
@@ -168,18 +168,28 @@ SCOUT_MODE=api .venv/bin/streamlit run ui/app.py     # UI talks to the API inste
 
 Both paths call the same code in `scout/service.py`, so they return the same results.
 
-### The private live board
+### Real players, on your own computer
 
-The local app can also show this season's real D1 players. It isn't in the hosted demo or the web page: it needs data that never enters this repo, and the app hides it unless it only answers to your own computer.
+This season's real D1 players have a page of their own, in the same design as the web version. It runs on your computer and isn't on the public site, because it needs data that never enters this repo.
 
 ```bash
-.venv/bin/python -m scripts.refresh_live_board                    # checks the source at most once a day
-.venv/bin/streamlit run ui/app.py --server.address localhost      # then pick "Live board"
+.venv/bin/python -m local_app                        # opens at http://localhost:8622
 ```
 
-It opens on top-quarter scores in the weaker half of D1, sorted by points per game, because the score [did not beat points per game](docs/REAL_RESULTS.md) in the locked test. If a download fails or the new files look broken, the last good board stays. The rules are in `scout/live.py`.
+![A search for guards on the real-player page, here with a made-up league. The list is on the left, and the first player's season is on the right.](docs/real-player-page.png)
 
-The refresh needs this project's private frozen scores for the [2027 live check](docs/LIVE_CHECK_2027.md), so it won't run from a fresh clone. That keeps 2027 data closed until the check is safely frozen.
+The players in this picture are made up. The page answers only the computer it runs on, loads nothing from other sites, and keeps searches and names out of its addresses and titles.
+
+- **Search in plain English**, such as "6'5 wing from a smaller conference who shoots 38% from three". Fixed rules read it (`scout/live_search.py`), nothing is sent anywhere, and the page lists any words it couldn't use.
+- **Player pages** show his season, how he compares with other D1 guards, forwards or centers, his last five games against the ones before, and every game he has played.
+- **Latest games** lists the best nights from the last day, three days or week with games.
+- **Watchlist and compare**: save players with notes, or tick two or three to see them side by side. Notes save as you type, in one ignored file on your computer.
+
+Results are sorted by points per game unless the search asks for a skill. The ScoutAgent score is shown last on each player, because it [did not beat points per game](docs/REAL_RESULTS.md) in the locked test. There are no sign, watch or pass calls on real people.
+
+"Get the latest games" checks the source at most once a day, and finished games usually show up a day later. `python -m scripts.refresh_live_board` does the same from a terminal. If a download fails or the new files look broken, the last good board stays. The rules are in `scout/live.py`.
+
+A refresh needs this project's private frozen scores for the [2027 live check](docs/LIVE_CHECK_2027.md), so it won't run from a fresh clone. That keeps 2027 data closed until the check is safely frozen.
 
 ### With or without an API key
 
@@ -199,6 +209,7 @@ Everything runs without one. Queries go through a keyword parser and reports com
 | `SCOUT_DATASET=real uvicorn api.main:app --port 8000` | Runs the API on real players instead of synthetic ones. |
 | `python -m scripts.validate_transfers --simulate` | Self-test of the transfer check on simulated data with known level factors. |
 | `python -m scripts.validate_transfers --transfers data/transfers.csv` | Checks the scoring against real players who moved up to D1. |
+| `python -m local_app` | Opens the real-player page, on this computer only. |
 | `python -m scripts.export_static` | Builds the web version into `build/site`, including the page on the real-player test. |
 | `python -m scripts.previews` | Redraws the pictures that show when someone shares a link to the site (needs Chrome). |
 | `pytest -q` | Runs all the tests. One is skipped unless you have real Synergy exports. |
@@ -221,28 +232,27 @@ The export generates its players from scratch every time and never loads real ro
 
 There's no AI model behind the page. Reports come from the template, and searches go through the keyword parser. It can't import Synergy PDFs either. For any of that, run the Python app.
 
-### Hosting the Python app
+### Running the Python app
 
-The Streamlit app also runs on Streamlit Community Cloud, which is free for public repos: https://scoutagent-ss.streamlit.app. To set up your own, sign in at share.streamlit.io, click Create app, and pick this repo with main file `ui/app.py` and Python 3.12 or 3.13.
-
-It has two quirks. A free app goes to sleep after a few days without visitors and takes 30 to 45 seconds to wake. And after a push you have to reboot it (the ⋮ menu next to the app), because it keeps the old scoring engine in memory. Neither affects the web version, so that's the link to share.
+The Streamlit app and the real-player page run on your own computer, with the commands [above](#running-it-yourself). The web page is the only public version.
 
 ## UI design
 
-### The web page
+### The web page and the real-player page
 
 The web page (`web/`) is built around one picture. A hollow dot is the attention a player gets, a solid dot is his Translation, and the line between them is how overlooked he is. Every row of the list has one, a larger one sits at the top of each player's page, and it slides to the next player's numbers when you switch. The percentile chart and the real-player results use the same dots and lines.
 
 - Before you search, the page shows the 12 most overlooked players in the demo. After a search, the list and the top match sit side by side. On a phone, a player opens as his own screen with a Back link that returns to the same spot in the list. Every search and player has its own link you can send someone.
 - Headlines, names and big numbers are in Big Shoulders ([SIL Open Font License](web/fonts/OFL.txt)). It's built into the stylesheet, so nothing loads from another site. Everything else uses the system font, whose digits line up in columns.
 - Rows are separated by thin lines and space instead of cards. A call is always a word, with green for Sign and orange for Pass.
-- `tests/test_site_design.py` checks the rules: text is readable on every color in light and dark, every gray leans the same way, nothing scrolls sideways (Synergy's 22 columns show a few at a time), button text stays on one line, the keyboard outline is never hidden, problems are said in words, and every page has its own title and preview picture.
+- The real-player page (`local_app/`) uses the same stylesheet. Its picture is points a game: a hollow dot for his earlier games and a solid one for his last five. `scout/live_page.py` works out every number, so the page only draws them.
+- `tests/test_site_design.py` and `tests/test_local_design.py` check the rules: text is readable on every color in light and dark, every gray leans the same way, nothing scrolls sideways (Synergy's 22 columns show a few at a time), button text stays on one line, the keyboard outline is never hidden, problems are said in words, and every page has its own title and preview picture.
 
 ### The Streamlit app
 
 The local app (`ui/app.py`, styles in `ui/style.css`) follows Apple's interface principles.
 
-- The path is search, shortlist, player. The shortlist and the player sit side by side and the top match opens on its own. Synergy tables and the report sit one level down behind a segmented control, and the gate option lives in an Options menu.
+- The path is search, shortlist, player. A search changes only the heading and the list, and everything above them stays put. Filter buttons over the list fill in from what was typed, and clicking them changes the search without knowing its words. Picking a player opens him beside the list. Synergy tables and the report sit one level down behind a segmented control, and the gate option lives in an Options menu.
 - Text uses the system font, with tight spacing on the big headline, normal spacing on body text, and tabular numbers so stats line up.
 - The search bar floats as a blurred, translucent layer that content scrolls under. Cards are soft fills, not boxes.
 - The example searches rotate. A fresh page always shows the same three, so demos are predictable. After each search, or when you click More ideas, they swap to others from a pool of 14 that each show something different the search understands (a messy request, a height range, "D1-ready" sorting, a school name). Every one was checked to return real results.
