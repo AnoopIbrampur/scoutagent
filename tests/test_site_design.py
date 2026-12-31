@@ -230,8 +230,9 @@ for (const [page, ready] of %s) for (const width of %s) {
   for (let tries = 0; tries < 800 && !inside.querySelector(ready); tries++) await new Promise((next) => { setTimeout(next, 25); });
   await inside.fonts.ready;
   const styled = getComputedStyle(inside.body).marginTop === "0px", list = inside.querySelector("#shortlist");
-  const parts = list && getComputedStyle(list).overflowX !== "visible" ? [root, list] : [root]; // after a search the list has its own edges, and would cut text off
-  found.push([page, width, getComputedStyle(root).fontSize, styled && inside.querySelector(ready) ? Math.max(...parts.map((part) => part.scrollWidth - part.clientWidth)) : "never loaded"]);
+  const over = [root.scrollWidth - inside.body.offsetWidth]; // against the body, which stops where the room kept for a scrollbar begins
+  if (list && getComputedStyle(list).overflowX !== "visible") over.push(list.scrollWidth - list.clientWidth); // after a search the list has its own edges, and would cut text off
+  found.push([page, width, getComputedStyle(root).fontSize, styled && inside.querySelector(ready) ? Math.max(...over) : "never loaded"]);
   frame.remove();
 }
 await fetch("/found", { method: "POST", body: JSON.stringify(found) });
