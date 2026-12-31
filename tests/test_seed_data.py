@@ -7,7 +7,7 @@ import pytest
 
 from scout.data_sources import ApifyDataSource, DataSourceError, SeedDataSource, validate_players
 from scout.db import fetch_planted, fetch_players, get_connection, load_players
-from scripts.generate_seed_data import generate_players
+from scripts.generate_seed_data import LAST_NAMES, NEW_SURNAMES, generate_players
 
 
 @pytest.fixture(scope="module")
@@ -20,6 +20,13 @@ def test_deterministic() -> None:
     b, pb = generate_players(seed=42)
     pd.testing.assert_frame_equal(a, b)
     pd.testing.assert_frame_equal(pa, pb)
+
+
+def test_replaced_names_are_unique(generated) -> None:
+    names = generated[0]["name"]
+    swapped = [n for n in names if n.split()[-1] in NEW_SURNAMES.values()]
+    assert names.is_unique and len(swapped) == len(NEW_SURNAMES) == len(set(NEW_SURNAMES.values())) == 22
+    assert not set(NEW_SURNAMES.values()) & set(LAST_NAMES)
 
 
 def test_size_and_division_mix(generated) -> None:

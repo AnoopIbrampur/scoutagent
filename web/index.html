@@ -3,45 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ScoutAgent</title>
-<meta name="description" content="Describe the player you need. ScoutAgent ranks small-school players by how their stats might translate to D1, and shows where they'd fit. Demo with made-up players.">
-<meta property="og:title" content="ScoutAgent">
-<meta property="og:description" content="Find the players attention missed. Describe who you need and see a ranked shortlist, where each player might fit, and what to lead with. Demo with made-up players.">
+<title>ScoutAgent · Find the players attention missed</title>
+<meta name="description" content="Describe the player you need. ScoutAgent ranks small-school players by how their stats might translate to D1, and shows where they’d fit. Demo with made-up players.">
+<meta property="og:site_name" content="ScoutAgent">
+<meta property="og:title" content="ScoutAgent: find the players attention missed">
+<meta property="og:description" content="Describe who you need and see a ranked shortlist, where each player might fit, and what to lead with. Demo with made-up players.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://anoopibrampur.github.io/scoutagent/">
+<meta property="og:image" content="https://anoopibrampur.github.io/scoutagent/previews/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ScoutAgent. Find the players attention missed. The top three made-up players, each with a line from the attention he gets to how his stats compare with D1.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏀%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="previews/icon.png">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="search.js">
 <link rel="preload" href="data/index.json" as="fetch" crossorigin>
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header class="hero">
-  <p class="overline"><a href="./" id="home">ScoutAgent</a></p>
-  <h1>Find the players attention missed.</h1>
-  <p class="lede">Built for player representation. Describe who you need, and ScoutAgent ranks small-school players by how their stats might translate to D1, makes a sign, watch or pass call, and shows where they'd fit.</p>
-  <p class="demo-note">Demo data: every player and school here is made up. On real players, the box-score part of this score did worse than points per game. <a href="real-players.html">See the test</a></p>
+<script>
+  // Runs before anything is drawn. A link that already has a search or a player opens in its final
+  // layout, so the page doesn't show the headline first and then jump.
+  {
+    const u = new URLSearchParams(location.search), player = Boolean(u.get("p")), look = document.body.classList;
+    look.toggle("searched", player || Boolean((u.get("q") || "").trim())); look.toggle("reading", player); look.add("loading");
+  }
+</script>
+<header class="top">
+  <p class="brand"><a href="./" id="home">ScoutAgent</a></p>
+  <nav class="links" aria-label="More"><a href="real-players.html">Real-player test</a></nav>
+  <div class="intro">
+    <h1>Find the players attention missed.</h1>
+    <p class="lede">Describe the player you need. You get a ranked list of small-school players, and for each one a call, the programs he’d fit and what to lead with.</p>
+  </div>
+  <form class="searchbar" id="search" role="search" action="./">
+    <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
+    <button class="primary" type="submit">Search</button>
+  </form>
 </header>
 
-<form class="searchbar" id="search" role="search" action="./">
-  <input type="search" name="q" id="q" aria-label="Describe the player you need" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="D2 point guard under 6'3&quot; who can really pass">
-  <button class="primary" type="submit">Search</button>
-</form>
-
-<nav class="examples" aria-label="Example searches">
-  <span id="pills"></span>
-  <button type="button" class="quiet" id="more">More ideas</button>
-</nav>
-
 <main>
-  <section id="summary" aria-live="polite"></section>
+  <div class="asked">
+    <section id="summary" aria-live="polite"></section>
+    <nav class="examples" aria-label="Example searches">
+      <span id="pills">
+        <a class="idea" href="?q=Find+a+D2+point+guard+who%27d+translate+to+D1%2C+strong+passer%2C+under+6%273%22">D2 passer under 6'3"</a>
+        <a class="idea" href="?q=Best+shooting+wings+from+small+schools">Shooting wings, small schools</a>
+        <a class="idea" href="?q=NAIA+or+D3+big+who+protects+the+rim">NAIA or D3 rim protector</a>
+      </span>
+      <button type="button" class="quiet" id="more">More ideas</button>
+    </nav>
+    <p class="demo-note">Demo data: every player and school here is made up. On real players, the box-score part of this score did worse than points per game. <a href="real-players.html">See the test</a></p>
+  </div>
   <div class="split" id="split" hidden>
     <section id="shortlist" aria-label="Shortlist"></section>
     <article id="detail" aria-label="Player"></article>
   </div>
 </main>
 
-<noscript><p class="panel">ScoutAgent needs JavaScript to search.</p></noscript>
+<noscript><p>ScoutAgent needs JavaScript to search.</p></noscript>
 
 <footer>
   <p>Scores come from a hand-set formula. Its box-score part did worse than points per game at ranking which real players would earn minutes after moving up within D1 (<a href="real-players.html">see the test</a>). The rest, including the D2, D3 and NAIA adjustments, is untested. Treat a call as a reason to watch film, not a verdict.</p>

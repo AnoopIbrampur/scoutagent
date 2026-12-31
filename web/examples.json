@@ -1,6 +1,6 @@
 [
   {
-    "label": "D2 point guard, passer, under 6'3\"",
+    "label": "D2 passer under 6'3\"",
     "query": "Find a D2 point guard who'd translate to D1, strong passer, under 6'3\""
   },
   {
@@ -16,11 +16,11 @@
     "query": "most D1-ready bigs in division ii, rebounding"
   },
   {
-    "label": "Messy: \"need a guard lol…\"",
+    "label": "Messy: need a guard lol…",
     "query": "need a guard lol... 6-1 or shorter?? d3 maybe naia, takes care of the ball & can shoot it"
   },
   {
-    "label": "6'7\"+ scoring forward, D2 or NAIA",
+    "label": "6'7\"+ forward, D2 or NAIA",
     "query": "6-7 or taller forward from D2 or NAIA who can score"
   },
   {
@@ -28,11 +28,11 @@
     "query": "lockdown defender in D2"
   },
   {
-    "label": "Efficient scorer, 6'5\"+, small school",
+    "label": "Efficient scorer, 6'5\"+",
     "query": "efficient scorer from a small school, at least 6'5"
   },
   {
-    "label": "Who to watch at Verona Hills State",
+    "label": "Who to watch at one school",
     "query": "Who should I watch at Verona Hills State?"
   },
   {
@@ -48,11 +48,11 @@
     "query": "best D1-ready wing in NAIA"
   },
   {
-    "label": "Small-school guard, low turnovers",
+    "label": "Guard with low turnovers",
     "query": "small-school guard who takes care of the ball"
   },
   {
-    "label": "D2 shooting guard who scores efficiently",
+    "label": "Efficient D2 shooting guard",
     "query": "D2 shooting guard under 6'4 who scores efficiently"
   }
 ]
