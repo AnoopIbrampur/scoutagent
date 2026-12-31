@@ -137,8 +137,8 @@ def test_latest_games_lead_with_the_best_night(site, league) -> None:
     assert week["total"] == len(week["rows"]) > len(one["rows"]) and any("Place 1," in r["sub"] for r in week["rows"])
     best, box = one["rows"][0], pd.DataFrame(league[1].box)
     his = box[(box["athlete_id"] == int(best["id"].split("-")[0])) & (box["minutes"] > 0)].sort_values("game_date").iloc[-1]
-    assert best["main"] == str(his["points"]) and f"{his['rebounds']} reb, {his['assists']} ast" in best["line"]
-    assert best["tag"] == f"{his['points']} points {best['game'][7:].split(',')[0].replace('vs', 'against')} on Jan 12"
+    assert best["main"] == f"{his['points']:.0f}" and f"{his['rebounds']:.0f} reb, {his['assists']:.0f} ast" in best["line"]
+    assert best["tag"] == f"{his['points']:.0f} points {best['game'][7:].split(',')[0].replace('vs', 'against')} on Jan 12"
 
 
 # --------------------------------------------------------------------------- one player, and side by side

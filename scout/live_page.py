@@ -106,7 +106,10 @@ def height(inches: float | None) -> str:
 def number(v: float | None, form: str = "{:.1f}") -> str:
     if pd.isna(v):
         return "–"
-    return f"{100 * v:.1f}%" if form == "%" else form.format(v).replace("-", "−")
+    if form == "%":
+        return f"{100 * v:.1f}%"
+    said = form.format(v)
+    return said.lstrip("+-") if not float(said) else said.replace("-", "−")  # no change is 0.0, not +0.0
 
 
 def percent(v: float | None) -> str:
@@ -275,6 +278,7 @@ def search_page(board: Board, text: str = "", sort: str = "Best for this search"
         if not text and column != "points_pg":
             out["title"] = "Players outside the power conferences"
     if hidden:
+        out["under"] = hidden
         out["hidden"] = f"{hidden:,} more {'has' if hidden == 1 else 'have'} under {MIN_MINUTES} minutes."
     if rows.empty:
         return out | {"empty": ["Nobody matches", "Loosen one part of the search" + (", or include small samples." if hidden else ".")]}
@@ -329,6 +333,7 @@ def player_page(board: Board, folder: Path, player_id: str) -> dict[str, Any]:
     p, about = board.player(player_id), board.about
     group, test = GROUP_NAME[p["group"]], about["test"]
     chart = [[NAMES[s], stat(p, s), round(p[f"pct_{s}"], 1), f"{p[f'pct_{s}']:.0f}"] for s in live.COMPARED if pd.notna(p[f"pct_{s}"])]
+    chart.sort(key=lambda c: -c[2])
     left_out = [NAMES[s] for s in ("three_pct", "ft_pct") if pd.isna(p[f"pct_{s}"])]
     if chart:
         said = (f"The share of D1 {group} with {MIN_MINUTES}+ minutes that he beats, per game. The line down the middle is 50, the middle of the group."

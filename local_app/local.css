@@ -1,0 +1,120 @@
+/* What the real-player page adds to web/style.css. The colors, type, edges and picture all come from there.
+ *   - Here the picture is points per game: a hollow dot for his earlier games, a solid one for his last five.
+ *   - A row has two targets, the player and a box to compare him, so the row's color sits behind both.
+ */
+
+/* ------------------------------------------------------------ top of the page */
+.links { display: flex; gap: 1.5rem; }
+.links a { white-space: nowrap; }
+.links a[aria-current] { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .375em; }
+#count:not(:empty) { margin-left: .3em; font-variant-numeric: tabular-nums; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; font-size: .875rem; font-weight: var(--small); color: var(--second); }
+.source .quiet { font-weight: var(--small); min-height: 2rem; } #said:not(:empty) { margin-left: .75rem; }
+.searched .source { grid-area: 1 / 2; font-size: .8125rem; } .searched #summary:empty ~ .source { grid-area: 1 / 1 / auto / -1; }
+.loading .source { visibility: hidden; }
+button:disabled { color: var(--second); cursor: default; text-decoration: none; }
+.notice { max-width: 74ch; margin-top: .75rem; padding-left: .75rem; border-left: .1875rem solid var(--warn); font-size: .9375rem; }
+.message .primary, .message code { margin-top: 1rem; } .message code { display: block; }
+
+/* ------------------------------------------------------------ choices above the list */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem 1.5rem; padding-bottom: .75rem; font-size: .875rem; font-weight: var(--small); }
+.controls label { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.25rem; white-space: nowrap; cursor: pointer; }
+.controls .picks { margin: 0; } #nights { gap: .25rem 1.25rem; }
+.choose > span:first-child { color: var(--second); }
+.menu { position: relative; display: inline-flex; }
+.menu::after { content: ""; position: absolute; right: .8125rem; top: calc(50% - .3125rem); width: .4375rem; height: .4375rem; border: solid var(--text); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+select { font: inherit; color: var(--text); background: var(--page); -webkit-appearance: none; appearance: none; height: 2.25rem; padding: 0 2rem 0 .75rem; border: 1px solid var(--second); border-radius: var(--radius); cursor: pointer; }
+[type="checkbox"] { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent-fill); cursor: inherit; }
+.outline { min-height: 2.75rem; padding: 0 1.125rem; border: 1.5px solid var(--text); border-radius: var(--radius); font-weight: 600; white-space: nowrap; transition: transform .1s ease-out; }
+.outline:active { transform: scale(.97); }
+#more { margin: 1rem 0 .25rem; }
+
+/* ------------------------------------------------------------ the list */
+#shortlist #head a { display: inline; padding: 0; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.list-head { gap: .25rem .75rem; } .list-head .note + .note { flex-basis: 100%; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 2.75rem; }
+.nights .row { grid-template-columns: minmax(0, 1fr); }
+.tick { display: grid; justify-content: center; padding-top: .875rem; cursor: pointer; } /* level with his name */
+.tick:active { background: var(--fill); }
+#shortlist .call { font-weight: var(--small); color: var(--second); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.extra { display: none; text-align: right; font-size: .875rem; font-weight: var(--small); font-variant-numeric: tabular-nums; }
+.gap.none { display: flex; align-items: center; font-size: .75rem; font-weight: var(--small); color: var(--second); }
+.gap.none::before, .gap.none::after { content: none; }
+.line { grid-area: line; font-size: .8125rem; font-weight: var(--small); line-height: 1.4; color: var(--second); overflow-wrap: anywhere; padding-top: .25rem; }
+.line b { color: var(--text); font-weight: 600; } .saved .line { color: var(--text); white-space: pre-line; }
+#shortlist a:active .line { color: var(--text); }
+#shortlist .row a:has(.line) { grid-template: "rank who under" "rank who call" "rank gap gap" "rank line line" / 1.25rem minmax(0, 1fr) auto; }
+@container list (min-width: 31rem) {
+  #shortlist .row a:has(.line) { grid-template: "rank who gap under" "rank who gap call" "rank line line line" / 1.25rem minmax(0, 1fr) minmax(0, 13rem) 2.75rem; }
+  .columns, #shortlist .row a, #shortlist .row a:has(.line) { grid-template-columns: 1.25rem minmax(0, 1fr) minmax(0, 11.5rem) 3.5rem; }
+  #shortlist .row a { grid-template-rows: auto 1fr; } #shortlist .row a:has(.line) { grid-template-rows: auto 1fr auto; } /* the second number stays right under the first */
+  .nights .columns, #shortlist.nights .row a:has(.line) { grid-template-columns: 1.25rem minmax(0, 1fr) minmax(0, 10.5rem) 5rem; }
+  .tick { padding-top: .6875rem; }
+  .line { padding: 0 0 .5625rem; } #shortlist .row a:has(.line) :is(.who, .call) { padding-bottom: .125rem; }
+}
+@container list (min-width: 54rem) {
+  .columns, #shortlist .row a { grid-template: "rank who gap under call" / 1.5rem minmax(0, 25fr) minmax(0, 20fr) 4.5rem 4.5rem; column-gap: 1.25rem; }
+  #shortlist .row .call { text-align: right; font-size: .875rem; color: var(--text); } #shortlist .columns .call { font-size: .75rem; color: var(--second); } .row .unit { display: none; }
+}
+@container list (min-width: 66rem) {
+  .columns, #shortlist .row a { grid-template: "rank who gap under call one two three" / 1.5rem minmax(0, 25fr) minmax(0, 19fr) 4rem 4rem 4.5rem 4rem 4rem; }
+  .extra { display: block; } .one { grid-area: one; } .two { grid-area: two; } .three { grid-area: three; } .columns .extra { font-size: .75rem; }
+}
+@media (min-width: 900px) {
+  .searched .row:has(a[aria-current]) { background: color-mix(in srgb, var(--accent) var(--picked), var(--page)); }
+  #shortlist .row a[aria-current] :is(.call, .line, .none) { color: var(--text); }
+}
+
+/* ------------------------------------------------------------ one player */
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 2.75rem; margin-top: 1rem; font-size: .9375rem; }
+.act .quiet { min-height: 2.75rem; }
+.small-sample { margin-top: .5rem; font-weight: 600; color: var(--warn); }
+.worth .alone { font-size: .9375rem; color: var(--second); max-width: 34ch; }
+.act + .worth { margin-top: 1.5rem; } .stats + .note { margin-top: .75rem; } .stats + .note + .note { margin-top: .125rem; }
+.chart .label b { font-weight: 600; font-variant-numeric: tabular-nums; }
+textarea { display: block; width: 100%; min-height: 6rem; padding: .625rem .75rem; font: inherit; line-height: 1.45; color: var(--text); background: var(--page); border: 1px solid var(--second); border-radius: var(--radius); resize: vertical; field-sizing: content; }
+textarea::placeholder { color: var(--second); opacity: 1; }
+textarea + .note { margin-top: .5rem; min-height: 1.25rem; }
+th .side { display: block; font-weight: var(--small); }
+.log th:first-child { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.log td:nth-child(n) { white-space: nowrap; }
+
+/* side by side */
+.versus { table-layout: fixed; margin-top: 1.25rem; }
+.versus :is(th, td) { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+.versus thead th { font: 700 1.1875rem/1.15 var(--display); color: var(--text); }
+.versus tbody th { color: var(--second); } .versus td { font-weight: 600; } .versus .side { display: block; font-size: .75rem; }
+.versus + .note { margin-top: .75rem; }
+
+/* ------------------------------------------------------------ who's ticked */
+#tray { position: fixed; inset: auto 0 0; z-index: 9; display: flex; align-items: center; gap: .5rem 1.25rem; padding: .625rem var(--gutter) max(.625rem, env(safe-area-inset-bottom)); background: var(--bar-glass); border-top: 1px solid var(--line); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+#picked { flex: 1; min-width: 0; font-size: .9375rem; line-height: 1.35; } .short { display: none; }
+#tray .quiet { min-height: 2.75rem; }
+.picking footer { padding-bottom: 6.5rem; }
+.picking main :is(a, button, input, textarea, select) { scroll-margin-bottom: 5rem; }
+.picking.searched #shortlist { max-height: calc(100dvh - var(--bar-height) - 5.5rem); }
+
+/* ------------------------------------------------------------ how to read this */
+summary { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .9375rem; font-weight: 600; color: var(--text); cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: .4375rem; height: .4375rem; margin-right: .75rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+[open] > summary::before { transform: rotate(45deg); }
+#how { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: .75rem 3rem; padding-block: .5rem 1.25rem; font-size: .9375rem; line-height: 1.5; }
+#how dt { font-weight: 600; color: var(--text); } #how dd { margin: 0; max-width: 68ch; }
+
+@media (pointer: coarse) { .controls label, select, .source .quiet { min-height: 2.75rem; } }
+@media (max-width: 899px) {
+  .searched .source { grid-area: auto; }
+  .idea:nth-child(n+4) { display: none; } /* three ideas are enough on a small screen */
+  .reading :is(#tray, #notices) { display: none; }
+  .names { display: none; } .short { display: inline; }
+  .picking.searched #shortlist { max-height: none; }
+  .links { gap: 1.125rem; }
+  #how { grid-template-columns: minmax(0, 1fr); gap: 0; } #how dd + dt { margin-top: .75rem; }
+}
+@media (max-width: 560px) {
+  .links [data-view="search"] { display: none; } /* the name on the left goes to the same place */
+  .versus thead th { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .outline:active { transform: none; opacity: .7; } }
+@media (prefers-reduced-transparency: reduce) { #tray { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; } }
