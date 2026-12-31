@@ -137,7 +137,7 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
   position: absolute; inset: .125rem auto .125rem .125rem; width: calc((100% - .25rem) / var(--parts)); border-radius: .5rem; background: var(--raised);
   transform: translateX(calc(100% * var(--at))); transition: transform .28s var(--settle); box-shadow: 0 .0625rem .25rem rgb(var(--shadow) / .16);
 }
-@media (pointer: coarse) { .segmented button { min-height: 2.5rem; } }
+@media (pointer: coarse) { .segmented button { min-height: 2.75rem; } }
 
 /* ------------------------------------------------------------ shortlist and player */
 .split { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: 2.5rem; align-items: start; margin-top: 1.5rem; }
@@ -172,6 +172,7 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 .num { font-size: .9375rem; }
 .num.t { color: var(--second); }
 
+#detail > .primary { margin-top: 1rem; }
 #detail { min-width: 0; scroll-margin-top: calc(var(--bar-height) + .75rem); }
 .back { display: none; }
 
@@ -188,7 +189,7 @@ code, kbd, pre, samp { font: 500 .92em/1.4 ui-monospace, "SF Mono", Menlo, Conso
 /* Synergy has 22 columns. The buttons above the table choose which few are showing, so it always fits. */
 .picks { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .75rem; }
 .picks .pill { min-height: 2rem; padding: 0 .75rem; font-size: .8125rem; }
-@media (pointer: coarse) { .picks .pill { min-height: 2.5rem; } }
+@media (pointer: coarse) { .picks .pill { min-height: 2.75rem; } }
 .table-wrap { margin-top: .75rem; border-radius: .875rem; background: var(--surface); padding-inline: var(--inset); }
 table { border-collapse: collapse; width: 100%; font-size: .8125rem; font-weight: var(--small); }
 th, td { padding: .5rem 0 .5rem .75rem; text-align: right; vertical-align: baseline; font-weight: inherit; }
@@ -246,7 +247,7 @@ footer p { max-width: 68ch; }
   .segmented button { padding: 0; font-size: .8125rem; }
   th, td { padding-left: .5rem; }
 }
-@media (max-width: 360px) { table { font-size: .75rem; } th, td { padding-left: .3rem; } }
+@media (max-width: 360px) { table { font-size: .75rem; } th, td { padding-left: .25rem; } thead th { letter-spacing: 0; } }
 /* ------------------------------------------------------------ accessibility settings */
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
@@ -294,8 +295,8 @@ footer p { max-width: 68ch; }
   background: var(--ink); box-shadow: 0 0 0 2px var(--surface);
 }
 .axis { font-size: .75rem; font-weight: var(--small); color: var(--second); margin-top: .25rem; }
-.axis .ends { position: relative; display: flex; justify-content: space-between; }
-.axis .zero { position: absolute; left: var(--at); transform: translateX(-50%); white-space: nowrap; font-weight: 600; }
+.axis .ends { position: relative; display: flex; justify-content: space-between; padding-top: 1.25em; } /* its middle label has a line to itself, so they can't collide */
+.axis .zero { position: absolute; top: 0; left: var(--at); transform: translateX(-50%); white-space: nowrap; font-weight: 600; }
 @media (max-width: 640px) {
   .gaps li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 .75rem; padding-block: .625rem; }
   .gaps li + li { border-top: 1px solid var(--line); }

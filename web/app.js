@@ -177,7 +177,7 @@ function synergy(p, { synergyColumns }) {
     box.replaceChildren(el("table", {},
       el("thead", {}, el("tr", {}, [plays ? "PLAY TYPE" : "STAT", ...columns].map((c) => el("th", { scope: "col" }, c)))),
       el("tbody", {}, p.synergy.tables[table].map(([first, ...cells]) =>
-        el("tr", {}, el("th", { scope: "row" }, first), at.map((i) => el("td", {}, cells[i])))))));
+        el("tr", {}, el("th", { scope: "row" }, first.replace("Miscellaneous", "Misc.")), at.map((i) => el("td", {}, cells[i])))))));
     about.textContent = "The same stats as a Synergy Player Details export, grouped to fit, with made-up numbers. Ranks are percentiles across all players. A dash means fewer than 10 possessions."
       + (plays ? " The play-type layout is assumed until a real play-type export confirms it." : "");
   }
@@ -254,12 +254,16 @@ function drawShortlist(state, results) {
 
 async function drawDetail(state, id, rank, data, mine) {
   const box = $("detail");
+  const back = el("a", { class: "back", href: urlFor({ ...state, p: null }), onclick: (e) => {
+    e.preventDefault();
+    if (history.state?.inApp && lastFromList) history.back(); else go({ p: null, s: null }, { replace: true });
+  } }, "‹ Shortlist"); // phones only: there the player is the whole screen, even when he fails to load
   let p;
   try {
     p = await playerPage(id);
   } catch {
     if (mine !== renderId) return;
-    box.replaceChildren(el("h2", {}, "Couldn't load this player"), note("Check your connection, then try again."),
+    box.replaceChildren(back, el("h2", {}, "Couldn't load this player"), note("Check your connection, then try again."),
       el("button", { type: "button", class: "primary", onclick: () => render() }, "Try again"));
     return;
   }
@@ -267,10 +271,7 @@ async function drawDetail(state, id, rank, data, mine) {
   if (state.p || !narrow.matches) document.title = `${p.name} · ScoutAgent`;
   const body = el("div", { class: "section", role: "tabpanel" }, VIEWS[state.s](p, data));
   box.replaceChildren(
-    el("a", { class: "back", href: urlFor({ ...state, p: null }), onclick: (e) => {
-      e.preventDefault();
-      if (history.state?.inApp && lastFromList) history.back(); else go({ p: null, s: null }, { replace: true });
-    } }, "‹ Shortlist"),
+    back,
     el("p", { class: "overline" }, rank === 0 ? "Top match" : rank > 0 ? `#${rank + 1} on the shortlist` : "Player"),
     el("h2", { class: "title", tabindex: "-1" }, p.name),
     el("p", { class: "meta" }, p.meta),
