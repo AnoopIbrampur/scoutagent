@@ -34,6 +34,7 @@ import re  # noqa: E402
 import shutil  # noqa: E402
 import tempfile  # noqa: E402
 from concurrent.futures import ProcessPoolExecutor  # noqa: E402
+from multiprocessing import get_context  # noqa: E402
 from pathlib import Path  # noqa: E402
 from typing import Any  # noqa: E402
 
@@ -287,7 +288,8 @@ def export(out: Path = OUT_DIR, parity: Path | None = None, limit: int | None = 
             "synergy_columns": [label for _, label in SYNERGY_COLUMNS], "rules": search_rules(svc.backend.schools)})
 
         ids = [str(i) for i in svc.backend.scored["player_id"]][:limit]
-        with ProcessPoolExecutor(workers, initializer=_start_worker, initargs=(str(db_path),)) as pool:
+        # Clean helpers, not copies: on Linux a copy of a program with an open database can wait forever.
+        with ProcessPoolExecutor(workers, initializer=_start_worker, initargs=(str(db_path),), mp_context=get_context("spawn")) as pool:
             cases = pool.submit(_write_parity, str(parity)) if parity else None  # runs beside the players
             list(pool.map(_write_player, [(i, str(players_dir)) for i in ids], chunksize=10))
             if cases:
